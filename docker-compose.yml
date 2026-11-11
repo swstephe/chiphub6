@@ -1,0 +1,178 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5433:${POSTGRES_PORT}"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:${REDIS_PORT}"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 5
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    command: >
+      server
+      -dir=/data
+      -ip=seaweedfs
+      -ip.bind=0.0.0.0
+      -master.port=9333
+      -volume.port=8080
+      -filer
+      -s3
+      -s3.port=8333
+    ports:
+      - "8333:8333"   # S3 API (Django /boto3)
+      - "8888:8888"   # Filer UI/HTTP
+      - "9333:9333"   # Master API
+    volumes:
+      - seaweed-data:/data
+    healthcheck:
+      # optional: curl S3 or filer; image may need a custom check
+      test: [ "CMD-SHELL", "wget -q -O- http://localhost:9333/cluster/status || exit 1" ]
+      interval: 10s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on: [postgres, redis, seaweedfs]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
+      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
+      AWS_S3_ENDPOINT_SCHEME: http
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_DB: ${REDIS_DB}
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on: [backend]
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "8080:80"
+
+  ms-contact:
+    build:
+      context: .
+      dockerfile: ms-contact/Dockerfile
+    depends_on: [postgres, redis, seaweedfs]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
+      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
+      AWS_S3_ENDPOINT_SCHEME: http
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_DB: ${REDIS_DB}
+      QUEUE_NAME: contact
+
+  ms-doc:
+    build:
+      context: .
+      dockerfile: ms-doc/Dockerfile
+    depends_on: [postgres, redis, seaweedfs]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
+      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
+      AWS_S3_ENDPOINT_SCHEME: http
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_DB: ${REDIS_DB}
+      QUEUE_NAME: doc
+
+  ms-event:
+    build:
+      context: .
+      dockerfile: ms-event/Dockerfile
+    depends_on: [postgres, redis, seaweedfs]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
+      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
+      AWS_S3_ENDPOINT_SCHEME: http
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_DB: ${REDIS_DB}
+      QUEUE_NAME: event
+
+  ms-message:
+    build:
+      context: .
+      dockerfile: ms-message/Dockerfile
+    depends_on: [postgres, redis, seaweedfs]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
+      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
+      AWS_S3_ENDPOINT_SCHEME: http
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_DB: ${REDIS_DB}
+      QUEUE_NAME: message
+
+  ms-todo:
+    build:
+      context: .
+      dockerfile: ms-todo/Dockerfile
+    depends_on: [postgres, redis, seaweedfs]
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
+      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
+      AWS_S3_ENDPOINT_SCHEME: http
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_DB: ${REDIS_DB}
+      QUEUE_NAME: todo
+
+volumes:
+  postgres-data:
+  seaweed-data:

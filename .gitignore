@@ -1,0 +1,23 @@
+# IDE
+.idea
+.vscode
+*.swp
+
+build
+dist
+.DS_Store
+node_modules
+temp.json
+postgres-data
+
+# Python
+.coverage
+*.egg-info
+.env
+*__pycache__*
+*.py[ocd]
+.pytest_cache
+staticfiles
+.venv
+venv
+wheels

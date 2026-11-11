@@ -1,0 +1,22 @@
+[project]
+name = "chiphub-shared"
+version = "0.0.1"
+requires-python = ">=3.14"
+dependencies = [
+    "boto3>=1.43.126",
+    "boto3-stubs>=1.43.126",
+    "chiphub-shared",
+    "psycopg[binary]>=3.3.8",
+    "pydantic>=2.14.3",
+    "redis>=8.1.0",
+    "rq>=3.0.0",
+    "sqlalchemy>=2.1.8",
+    "sqlmodel>=0.0.48",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tools.hatch.build.targets.wheel]
+packages = ["src/chiphub_shared"]
