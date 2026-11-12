@@ -1,37 +1,42 @@
 from datetime import datetime, timezone
 
+from pydantic import validate_call
 from sqlalchemy import or_
 from sqlmodel import col, select
 
 from chiphub_shared.errors import EntityNotFoundError
-from chiphub_shared.schemas.message import (
-    MessageCreateSchema,
-    MessageSearchSchema,
-    MessageUpdateSchema,
-)
 from chiphub_shared.models.base import db
 from chiphub_shared.models.contact import ContactModel
 from chiphub_shared.models.message import MessageModel, MessageRecipientModel
+from chiphub_shared.schemas.message import (
+    MessageCreateSchema,
+    MessageSchema,
+    MessageSearchSchema,
+    MessageUpdateSchema,
+)
 
 
-def message_create(body: MessageCreateSchema) -> MessageModel:
+@validate_call
+def message_create(body: MessageCreateSchema) -> MessageSchema:
     message = MessageModel(**body.model_dump())
     with db() as session:
         session.add(message)
         session.commit()
-        session.refresh()
-    return message
+        session.refresh(message)
+    return MessageSchema.model_validate(message)
 
 
-def message_get(id: int) -> MessageModel:
+@validate_call
+def message_get(id: int) -> MessageSchema:
     with db() as session:
         message = session.get(MessageModel, id)
         if not message:
             raise EntityNotFoundError()
-        return message
+        return MessageSchema.model_validate(message)
 
 
-def message_list(search: MessageSearchSchema) -> list[MessageModel]:
+@validate_call
+def message_list(search: MessageSearchSchema) -> list[MessageSchema]:
     q = select(MessageModel).order_by(col(MessageModel.created_at).desc())
     if search.title:
         q = q.where(col(MessageModel.title).contains(search.title))
@@ -66,10 +71,14 @@ def message_list(search: MessageSearchSchema) -> list[MessageModel]:
                 ]
             )
     with db() as session:
-        return session.exec(q).all()
+        return [
+            MessageSchema.model_validate(message)
+            for message in session.exec(q).all()
+        ]
 
 
-def message_send(id: int):
+@validate_call
+def message_send(id: int) -> MessageSchema:
     with db() as session:
         message = session.get(MessageModel, id)
         if message is None:
@@ -77,11 +86,12 @@ def message_send(id: int):
         message.sent = True
         message.sent_at = datetime.now(timezone.utc)
         session.commit()
-        session.refresh()
-        return message
+        session.refresh(message)
+        return MessageSchema.model_validate(message)
 
 
-def message_update(id: int, body: MessageUpdateSchema) -> MessageModel | None:
+@validate_call
+def message_update(id: int, body: MessageUpdateSchema) -> MessageSchema:
     message_data = body.model_dump(exclude_unset=True)
     with db() as session:
         message = session.get(MessageModel, id)
@@ -91,7 +101,7 @@ def message_update(id: int, body: MessageUpdateSchema) -> MessageModel | None:
             setattr(message, key, value)
         session.commit()
         session.refresh(message)
-        return message
+        return MessageSchema.model_validate(message)
 
 
 def message_delete(id: int):

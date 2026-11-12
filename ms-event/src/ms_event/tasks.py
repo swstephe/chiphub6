@@ -1,36 +1,44 @@
-from chiphub_shared.errors import EntityNotFoundError
+from pydantic import validate_call
 from sqlalchemy import or_
 from sqlmodel import col, select
 
-from chiphub_shared.schemas.event import (
-    EventCreateSchema,
-    EventRespondSchema,
-    EventSearchSchema,
-    EventUpdateSchema,
-)
+from chiphub_shared.errors import EntityNotFoundError
 from chiphub_shared.models.base import db
 from chiphub_shared.models.contact import ContactModel
 from chiphub_shared.models.event import (
     EventAttendeeModel,
     EventModel,
 )
+from chiphub_shared.schemas.event import (
+    EventCreateSchema,
+    EventRespondSchema,
+    EventSchema,
+    EventSearchSchema,
+    EventUpdateSchema,
+)
 
 
-def event_create(body: EventCreateSchema) -> EventModel:
+@validate_call
+def event_create(body: EventCreateSchema) -> EventSchema:
     event = EventModel(**body.model_dump())
     with db() as session:
         session.add(event)
         session.commit()
         session.refresh(event)
-    return event
+    return EventSchema.model_validate(event)
 
 
-def event_get(id: int) -> EventModel | None:
+@validate_call
+def event_get(id: int) -> EventSchema:
     with db() as session:
-        return session.get(EventModel, id)
+        event = session.get(EventModel, id)
+        if event is None:
+            raise EntityNotFoundError()
+        return EventSchema.model_validate(event)
 
 
-def event_list(search: EventSearchSchema) -> list[EventModel]:
+@validate_call
+def event_list(search: EventSearchSchema) -> list[EventSchema]:
     q = select(EventModel).order_by(col(EventModel.start))
     cond = []
     if search.title:
@@ -62,9 +70,13 @@ def event_list(search: EventSearchSchema) -> list[EventModel]:
             ))
         )
     with db() as session:
-        return session.exec(q).all()
+        return [
+            EventSchema.model_validate(event)
+            for event in session.exec(q).all()
+        ]
 
 
+@validate_call
 def event_respond(id: int, respond: EventRespondSchema):
     q = select(EventAttendeeModel).where(col(EventModel.id) == id)
     q = (
@@ -84,10 +96,11 @@ def event_respond(id: int, respond: EventRespondSchema):
             raise EntityNotFoundError()
         attendee.status = respond.status
         session.commit()
-        session.refresh()
+        session.refresh(attendee)
 
 
-def event_update(id: int, body: EventUpdateSchema) -> EventModel:
+@validate_call
+def event_update(id: int, body: EventUpdateSchema) -> EventSchema:
     event_data = body.model_dump(exclude_unset=True)
     with db() as session:
         event = session.get(EventModel, id)
@@ -96,8 +109,8 @@ def event_update(id: int, body: EventUpdateSchema) -> EventModel:
         for key, value in event_data.items():
             setattr(event, key, value)
         session.commit()
-        session.refresh()
-        return event
+        session.refresh(event)
+        return EventSchema.model_validate(event)
 
 
 def event_delete(id: int):
