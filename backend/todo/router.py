@@ -1,10 +1,9 @@
-from ninja import Query, Router
+from ninja import Router
 
 from chiphub_shared.contracts import todo
 from chiphub_shared.contracts.base import wait_for
 from chiphub_shared.schemas.todo import (
     TodoCreateSchema,
-    TodoListSchema,
     TodoSchema,
     TodoUpdateSchema,
 )
@@ -14,8 +13,8 @@ router = Router(tags=["todo"])
 
 
 @router.get("/", response=list[TodoSchema])
-def todo_list(request, query: Query[TodoListSchema]):
-    return wait_for(todo.todo_list(query))
+def todo_list(request):
+    return wait_for(todo.todo_list())
 
 
 @router.post("/", response=TodoSchema)

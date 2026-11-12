@@ -1,44 +1,44 @@
+# syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim AS builder
-
-ENV UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
-
-WORKDIR /apps/ms-todo
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+WORKDIR /app/ms-todo
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    libgomp1 \
+    build-essential libgomp1 \
     && rm -rf /var/lib/apt/lists/*
-
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=ms-todo/pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=ms-todo/uv.lock,target=uv.lock \
-    --mount=type=bind,source=shared,target=/apps/shared \
+    --mount=type=bind,source=shared,target=/app/shared \
     uv sync --frozen --no-dev --no-install-project
 
-COPY shared /apps/shared
-COPY ms-todo /apps/ms-todo
+COPY shared /app/shared
+COPY ms-todo /app/ms-todo
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
 FROM python:3.14-slim-trixie
 
-WORKDIR /apps/ms-todo
+WORKDIR /app/ms-todo
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /apps/shared /apps/shared
-COPY --from=builder /apps/ms-todo /apps/ms-todo
+COPY --from=builder /app/shared /app/shared
+COPY --from=builder /app/ms-todo /app/ms-todo
 
-ENV PATH="/apps/ms-todo/.venv/bin:$PATH" \
-    QUEUE_NAME=${QUEUE_NAME}
+ENV PATH="/app/ms-todo/.venv/bin:$PATH" \
+    PYTHONBUFFERED=1
+
+COPY ms-todo/scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
 
 RUN useradd -u 1000 chiphub \
-    && chown -R chiphub:chiphub /apps/ms-todo
+    && chown -R chiphub:chiphub /app/ms-todo /app/shared
+
 USER chiphub
 
-CMD ["python", "-m", "ms_todo"]
+CMD ["/usr/local/bin/entrypoint.sh"]

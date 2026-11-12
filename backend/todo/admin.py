@@ -1,8 +1,6 @@
 from django.contrib import admin
 from .models import (
-    TodoListModel,
-    TodoModel,
+    ItemModel,
 )
 
-admin.site.register(TodoListModel)
-admin.site.register(TodoModel)
+admin.site.register(ItemModel)

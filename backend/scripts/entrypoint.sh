@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput
+
+exec uvicorn backend.asgi:application --host 0.0.0.0 --port 8000

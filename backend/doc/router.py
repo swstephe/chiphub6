@@ -4,8 +4,8 @@ from chiphub_shared.contracts import doc
 from chiphub_shared.contracts.base import wait_for
 from chiphub_shared.schemas.doc import (
     DocCreateSchema,
-    DocListSchema,
     DocSchema,
+    DocSearchSchema,
     DocUpdateSchema,
 )
 
@@ -14,8 +14,8 @@ router = Router(tags=["doc"])
 
 
 @router.get("/", response=list[DocSchema])
-def doc_list(request, query: Query[DocListSchema]):
-    return wait_for(doc.doc_list(query))
+def doc_list(request, search: Query[DocSearchSchema]):
+    return wait_for(doc.doc_list(search))
 
 
 @router.post("/", response=DocSchema)
@@ -31,11 +31,6 @@ def doc_get(request, id: int):
 @router.put("/{int:id}", response=DocSchema)
 def doc_update(request, id: int, body: DocUpdateSchema):
     return wait_for(doc.doc_update(id, body))
-
-
-@router.get("/{int:id}/versions", response=list[DocSchema])
-def doc_versions(request, id: int, limit: int | None = None):
-    return wait_for(doc.doc_versions(id, limit))
 
 
 @router.delete("/{int:id}", response={204: None})

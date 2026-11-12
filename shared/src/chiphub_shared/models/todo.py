@@ -10,23 +10,19 @@ against the shared database.
 """
 
 import datetime as _dt
-from typing import Optional
 
 import sqlalchemy as sa
-from sqlmodel import Field, Relationship, SQLModel
+from sqlmodel import Field, SQLModel
 
 
 def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc)
 
 
-class TodoModel(SQLModel, table=True):
-    """Django model ``todo.TodoModel``,"""
+class ItemModel(SQLModel, table=True):
+    """Django model ``todo.ItemModel``,"""
 
-    __tablename__ = "todo"
-    __table_args__ = (
-        sa.Index("todo_todo_list_id_67606bb3", "todo_list_id"),
-    )
+    __tablename__ = "item"
 
     id: int | None = Field(
         default=None,
@@ -38,13 +34,9 @@ class TodoModel(SQLModel, table=True):
             autoincrement=True,
         ),
     )
-    title: str = Field(
-        default="",
-        sa_column=sa.Column("title", sa.String(255), nullable=False),
-    )
-    notes: str | None = Field(
+    item: str | None = Field(
         default=None,
-        sa_column=sa.Column("notes", sa.Text(), nullable=True),
+        sa_column=sa.Column("item", sa.String(255), nullable=True),
     )
     done: bool = Field(
         default=True,
@@ -53,28 +45,6 @@ class TodoModel(SQLModel, table=True):
     completed_at: _dt.datetime | None = Field(
         default=None,
         sa_column=sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
-    )
-    due: _dt.date | None = Field(
-        default=None,
-        sa_column=sa.Column("due", sa.Date(), nullable=True),
-    )
-    priority: str = Field(
-        default=True,
-        sa_column=sa.Column("priority", sa.String(1), nullable=False),
-    )
-    todo_list_id: int | None = Field(
-        default=None,
-        sa_column=sa.Column(
-            "todo_list_id",
-            sa.BigInteger(),
-            sa.ForeignKey(
-                "todo_list.id",
-                name="todo_todo_list_id_67606bb3_fk_todo_list_id",
-                deferrable=True,
-                initially="DEFERRED",
-            ),
-            nullable=True,
-        ),
     )
     created_at: _dt.datetime = Field(
         default_factory=_now,
@@ -87,29 +57,5 @@ class TodoModel(SQLModel, table=True):
             sa.DateTime(timezone=True),
             nullable=False,
             onupdate=_now,
-        ),
-    )
-
-    todo_list: Optional["TodoListModel"] = Relationship(
-        sa_relationship_kwargs={
-            "primaryjoin": "TodoModel.todo_list_id == TodoListModel.id",
-            "foreign_keys": "[TodoModel.todo_list_id]",
-        },
-    )
-
-
-class TodoListModel(SQLModel, table=True):
-    """Django model ``todo.TodoListModel``,"""
-
-    __tablename__ = "todo_list"
-
-    id: int | None = Field(
-        default=None,
-        sa_column=sa.Column(
-            "id",
-            sa.BigInteger(),
-            sa.Identity(),
-            primary_key=True,
-            autoincrement=True,
         ),
     )

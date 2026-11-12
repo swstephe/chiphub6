@@ -4,8 +4,8 @@ from chiphub_shared.contracts import message
 from chiphub_shared.contracts.base import wait_for
 from chiphub_shared.schemas.message import (
     MessageCreateSchema,
-    MessageListSchema,
     MessageSchema,
+    MessageSearchSchema,
     MessageUpdateSchema,
 )
 
@@ -13,13 +13,13 @@ router = Router(tags=["message"])
 
 
 @router.get("/", response=list[MessageSchema])
-def message_list(request, query: Query[MessageListSchema]):
-    return wait_for(message.message_list(query))
+def message_list(request, search: Query[MessageSearchSchema]):
+    return wait_for(message.message_list(search))
 
 
 @router.post("/", response=MessageSchema)
 def message_create(request, body: MessageCreateSchema):
-    return wait_for(message.message_create(body))
+    return wait_for(message.message_draft(body))
 
 
 @router.get("/{int:id}", response=MessageSchema)

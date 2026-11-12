@@ -3,6 +3,7 @@ import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
+import {Button} from "@mui/material";
 
 function App() {
   const [count, setCount] = useState(0)
@@ -28,6 +29,14 @@ function App() {
         >
           Count is {count}
         </button>
+        <div className="p-8">
+          <Button
+            variant="contained"
+            className="bg-emerald-600 hover:bg-emerald-700 rounded-full px-6 py-2 text-transform-none"
+          >
+            MUI Button with Tailwind Overrides
+          </Button>
+        </div>
       </section>
 
       <div className="ticks"></div>

@@ -1,8 +1,8 @@
 from django.contrib import admin
 from .models import (
     MessageModel,
-    MessageThreadModel,
+    MessageRecipientModel,
 )
 
 admin.site.register(MessageModel)
-admin.site.register(MessageThreadModel)
+admin.site.register(MessageRecipientModel)

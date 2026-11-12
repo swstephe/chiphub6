@@ -4,7 +4,6 @@ from chiphub_shared.contracts import contact
 from chiphub_shared.contracts.base import wait_for
 from chiphub_shared.schemas.contact import (
     ContactCreateSchema,
-    ContactListSchema,
     ContactSchema,
     ContactSearchSchema,
     ContactUpdateSchema,
@@ -14,18 +13,13 @@ router = Router(tags=["contact"])
 
 
 @router.get("/", response=list[ContactSchema])
-def contact_list(request, query: Query[ContactListSchema]):
-    return wait_for(contact.contact_list(query))
-
-
-@router.get("/search", response=list[ContactSchema])
-def contact_search(request, query: Query[ContactSearchSchema]):
-    return wait_for(contact.contact_search(id))
+def contact_list(request, search: Query[ContactSearchSchema]):
+    return wait_for(contact.contact_list(search))
 
 
 @router.post("/", response=ContactSchema)
-def contact_create(request, item: ContactCreateSchema):
-    return wait_for(contact.contact_create(item))
+def contact_create(request, body: ContactCreateSchema):
+    return wait_for(contact.contact_create(body))
 
 
 @router.get("/{int:id}", response=ContactSchema)
@@ -34,8 +28,8 @@ def contact_get(request, id: int):
 
 
 @router.put("/{int:id}", response=ContactSchema)
-def contact_update(request, id: int, item: ContactUpdateSchema):
-    return wait_for(contact.contact_update(id, item))
+def contact_update(request, id: int, body: ContactUpdateSchema):
+    return wait_for(contact.contact_update(id, body))
 
 
 @router.delete("/{int:id}")

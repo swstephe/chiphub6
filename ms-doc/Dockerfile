@@ -1,44 +1,45 @@
+# syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim AS builder
-
-ENV UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
-
-WORKDIR /apps/ms-doc
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+WORKDIR /app/ms-doc
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    libgomp1 \
+    build-essential libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=ms-doc/pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=ms-doc/uv.lock,target=uv.lock \
-    --mount=type=bind,source=shared,target=/apps/shared \
+    --mount=type=bind,source=shared,target=/app/shared \
     uv sync --frozen --no-dev --no-install-project
 
-COPY shared /apps/shared
-COPY ms-doc /apps/ms-doc
+COPY shared /app/shared
+COPY ms-doc /app/ms-doc
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
 FROM python:3.14-slim-trixie
 
-WORKDIR /apps/ms-doc
+WORKDIR /app/ms-doc
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /apps/shared /apps/shared
-COPY --from=builder /apps/ms-doc /apps/ms-doc
+COPY --from=builder /app/shared /app/shared
+COPY --from=builder /app/ms-doc /app/ms-doc
 
-ENV PATH="/apps/ms-doc/.venv/bin:$PATH" \
-    QUEUE_NAME=${QUEUE_NAME}
+ENV PATH="/app/ms-doc/.venv/bin:$PATH" \
+    PYTHONBUFFERED=1
+
+COPY ms-doc/scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
 
 RUN useradd -u 1000 chiphub \
-    && chown -R chiphub:chiphub /apps/ms-doc
+    && chown -R chiphub:chiphub /app/ms-doc /app/shared
+
 USER chiphub
 
-CMD ["python", "-m", "ms_doc"]
+CMD ["/usr/local/bin/entrypoint.sh"]

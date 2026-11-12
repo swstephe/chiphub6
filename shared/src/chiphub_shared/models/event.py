@@ -23,7 +23,7 @@ def _now() -> _dt.datetime:
 class EventModel(SQLModel, table=True):
     """Django model ``event.EventModel``,"""
 
-    __tablename__ = "calendar_event"
+    __tablename__ = "event"
 
     id: int | None = Field(
         default=None,
@@ -39,6 +39,10 @@ class EventModel(SQLModel, table=True):
         default="",
         sa_column=sa.Column("title", sa.String(255), nullable=False),
     )
+    description: str | None = Field(
+        default=None,
+        sa_column=sa.Column("description", sa.String(255), nullable=True),
+    )
     start: _dt.datetime | None = Field(
         default=None,
         sa_column=sa.Column("start", sa.DateTime(timezone=True), nullable=True),
@@ -46,26 +50,6 @@ class EventModel(SQLModel, table=True):
     end: _dt.datetime | None = Field(
         default=None,
         sa_column=sa.Column("end", sa.DateTime(timezone=True), nullable=True),
-    )
-    all_day: bool = Field(
-        default=True,
-        sa_column=sa.Column("all_day", sa.Boolean(), nullable=False),
-    )
-    timezone: str | None = Field(
-        default=None,
-        sa_column=sa.Column("timezone", sa.String(255), nullable=True),
-    )
-    location: str | None = Field(
-        default=None,
-        sa_column=sa.Column("location", sa.String(255), nullable=True),
-    )
-    description: str | None = Field(
-        default=None,
-        sa_column=sa.Column("description", sa.Text(), nullable=True),
-    )
-    recurrence: str | None = Field(
-        default=None,
-        sa_column=sa.Column("recurrence", sa.String(255), nullable=True),
     )
     created_at: _dt.datetime = Field(
         default_factory=_now,
@@ -85,105 +69,11 @@ class EventModel(SQLModel, table=True):
 class EventAttendeeModel(SQLModel, table=True):
     """Django model ``event.EventAttendeeModel``,"""
 
-    __tablename__ = "calendar_event_attendee"
-
-    id: int | None = Field(
-        default=None,
-        sa_column=sa.Column(
-            "id",
-            sa.BigInteger(),
-            sa.Identity(),
-            primary_key=True,
-            autoincrement=True,
-        ),
-    )
-    email: str = Field(
-        default="",
-        sa_column=sa.Column("email", sa.String(255), nullable=False),
-    )
-    status: str = Field(
-        default=True,
-        sa_column=sa.Column("status", sa.String(1), nullable=False),
-    )
-
-
-class EventAttendeeModelEvents(SQLModel, table=True):
-    """Auto-created many-to-many table of ``event.EventAttendeeModel``,"""
-
-    __tablename__ = "calendar_event_attendee_events"
+    __tablename__ = "event_attendee"
     __table_args__ = (
-        sa.Index(
-            "calendar_event_attendee_events_eventattendeemodel_id_76bd68da",
-            "eventattendeemodel_id",
-        ),
-        sa.Index(
-            "calendar_event_attendee_events_eventmodel_id_9131cd44",
-            "eventmodel_id",
-        ),
-        sa.UniqueConstraint(
-            "eventattendeemodel_id",
-            "eventmodel_id",
-            name="calendar_event_attendee__eventattendeemodel_id_ev_574f4f05_uniq",
-        ),
-    )
-
-    id: int | None = Field(
-        default=None,
-        sa_column=sa.Column(
-            "id",
-            sa.BigInteger(),
-            sa.Identity(),
-            primary_key=True,
-            autoincrement=True,
-        ),
-    )
-    eventattendeemodel_id: int = Field(
-        sa_column=sa.Column(
-            "eventattendeemodel_id",
-            sa.BigInteger(),
-            sa.ForeignKey(
-                "calendar_event_attendee.id",
-                name="calendar_event_atten_eventattendeemodel_i_76bd68da_fk_calendar_",
-                deferrable=True,
-                initially="DEFERRED",
-            ),
-            nullable=False,
-        ),
-    )
-    eventmodel_id: int = Field(
-        sa_column=sa.Column(
-            "eventmodel_id",
-            sa.BigInteger(),
-            sa.ForeignKey(
-                "calendar_event.id",
-                name="calendar_event_atten_eventmodel_id_9131cd44_fk_calendar_",
-                deferrable=True,
-                initially="DEFERRED",
-            ),
-            nullable=False,
-        ),
-    )
-
-    eventattendeemodel: Optional["EventAttendeeModel"] = Relationship(
-        sa_relationship_kwargs={
-            "primaryjoin": "EventAttendeeModelEvents.eventattendeemodel_id == EventAttendeeModel.id",
-            "foreign_keys": "[EventAttendeeModelEvents.eventattendeemodel_id]",
-        },
-    )
-    eventmodel: Optional["EventModel"] = Relationship(
-        sa_relationship_kwargs={
-            "primaryjoin": "EventAttendeeModelEvents.eventmodel_id == EventModel.id",
-            "foreign_keys": "[EventAttendeeModelEvents.eventmodel_id]",
-        },
-    )
-
-
-class EventReminderModel(SQLModel, table=True):
-    """Django model ``event.EventReminderModel``,"""
-
-    __tablename__ = "calendar_event_reminder"
-    __table_args__ = (
-        sa.Index("calendar_event_reminder_event_id_d885fd9e", "event_id"),
+        sa.Index("event_attendee_event_id_00b2aa16", "event_id"),
+        sa.Index("event_attendee_contact_id_06af3d96", "contact_id"),
+        sa.UniqueConstraint("event_id", "contact_id", name="unique_event_contact"),
     )
 
     id: int | None = Field(
@@ -201,22 +91,76 @@ class EventReminderModel(SQLModel, table=True):
             "event_id",
             sa.BigInteger(),
             sa.ForeignKey(
-                "calendar_event.id",
-                name="calendar_event_reminder_event_id_d885fd9e_fk_calendar_event_id",
+                "event.id",
+                name="event_attendee_event_id_00b2aa16_fk_event_id",
                 deferrable=True,
                 initially="DEFERRED",
             ),
             nullable=False,
         ),
     )
-    minutes_before: int | None = Field(
+    # references contact.ContactModel, which is not generated
+    contact_id: int = Field(
+        sa_column=sa.Column("contact_id", sa.BigInteger(), nullable=False),
+    )
+    status: str = Field(
         default=True,
-        sa_column=sa.Column("minutes_before", sa.Integer(), nullable=True),
+        sa_column=sa.Column("status", sa.String(1), nullable=False),
     )
 
     event: Optional["EventModel"] = Relationship(
         sa_relationship_kwargs={
-            "primaryjoin": "EventReminderModel.event_id == EventModel.id",
-            "foreign_keys": "[EventReminderModel.event_id]",
+            "primaryjoin": "EventAttendeeModel.event_id == EventModel.id",
+            "foreign_keys": "[EventAttendeeModel.event_id]",
+        },
+    )
+
+
+class EventModelAttendees(SQLModel, table=True):
+    """Auto-created many-to-many table of ``event.EventModel``,"""
+
+    __tablename__ = "event_attendees"
+    __table_args__ = (
+        sa.Index("event_attendees_eventmodel_id_05df58e3", "eventmodel_id"),
+        sa.Index("event_attendees_contactmodel_id_d991b488", "contactmodel_id"),
+        sa.UniqueConstraint(
+            "eventmodel_id",
+            "contactmodel_id",
+            name="event_attendees_eventmodel_id_contactmodel_id_04c58452_uniq",
+        ),
+    )
+
+    id: int | None = Field(
+        default=None,
+        sa_column=sa.Column(
+            "id",
+            sa.BigInteger(),
+            sa.Identity(),
+            primary_key=True,
+            autoincrement=True,
+        ),
+    )
+    eventmodel_id: int = Field(
+        sa_column=sa.Column(
+            "eventmodel_id",
+            sa.BigInteger(),
+            sa.ForeignKey(
+                "event.id",
+                name="event_attendees_eventmodel_id_05df58e3_fk_event_id",
+                deferrable=True,
+                initially="DEFERRED",
+            ),
+            nullable=False,
+        ),
+    )
+    # references contact.ContactModel, which is not generated
+    contactmodel_id: int = Field(
+        sa_column=sa.Column("contactmodel_id", sa.BigInteger(), nullable=False),
+    )
+
+    eventmodel: Optional["EventModel"] = Relationship(
+        sa_relationship_kwargs={
+            "primaryjoin": "EventModelAttendees.eventmodel_id == EventModel.id",
+            "foreign_keys": "[EventModelAttendees.eventmodel_id]",
         },
     )

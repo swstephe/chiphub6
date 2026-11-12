@@ -53,7 +53,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     depends_on: [postgres, redis, seaweedfs]
-    environment:
+    environment: &backend-env
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
       AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
       AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
@@ -67,6 +67,15 @@ services:
       REDIS_DB: ${REDIS_DB}
     ports:
       - "8000:8000"
+
+  # Redis pub/sub → Channels bridge for task status WebSocket clients
+  backend-task-bridge:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "manage.py", "listen_task_status"]
+    depends_on: [postgres, redis, backend]
+    environment: *backend-env
 
   frontend:
     build:

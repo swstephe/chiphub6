@@ -1,7 +1,8 @@
 from redis import Redis
 from rq import Worker
 
-from ms_message.config import REDIS_URL, QUEUE_NAME
+from chiphub_shared.config import REDIS_URL
+from ms_message.config import QUEUE_NAME
 
 
 def main():

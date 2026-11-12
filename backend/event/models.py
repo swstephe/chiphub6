@@ -5,34 +5,35 @@ from django.db.models import (
     CharField,
     DateTimeField,
     ForeignKey,
-    IntegerField,
     ManyToManyField,
     Model,
     TextChoices,
-    TextField,
+    UniqueConstraint,
 )
+
+from contact.models import ContactModel
 
 
 class EventModel(Model):
     class Meta:
-        db_table = "calendar_event"
+        db_table = "event"
 
     id = BigAutoField(primary_key=True)
     title = CharField(max_length=255)
+    description = CharField(max_length=255, null=True, blank=True)
     start = DateTimeField(null=True)
     end = DateTimeField(null=True)
-    all_day = BooleanField(default=False)
-    timezone = CharField(max_length=255, null=True)
-    location = CharField(max_length=255, null=True)
-    description = TextField(null=True)
-    recurrence = CharField(max_length=255, null=True)
+    attendees = ManyToManyField(ContactModel, related_name="events")
     created_at = DateTimeField(auto_now_add=True)
     updated_at = DateTimeField(auto_now=True)
 
 
 class EventAttendeeModel(Model):
     class Meta:
-        db_table = "calendar_event_attendee"
+        db_table = "event_attendee"
+        constraints = [
+            UniqueConstraint(fields=["event", "contact"], name="unique_event_contact")
+        ]
 
     class Status(TextChoices):
         PENDING = "P", "Pending"
@@ -40,16 +41,6 @@ class EventAttendeeModel(Model):
         DECLINED = "D", "Declined"
         TENTATIVE = "T", "Tentative"
 
-    id = BigAutoField(primary_key=True)
-    email = CharField(max_length=255)
-    events = ManyToManyField(EventModel, related_name="attendees")
+    event = ForeignKey(EventModel, on_delete=CASCADE)
+    contact = ForeignKey(ContactModel, on_delete=CASCADE)
     status = CharField(max_length=1, choices=Status.choices, default=Status.PENDING)
-
-
-class EventReminderModel(Model):
-    class Meta:
-        db_table = "calendar_event_reminder"
-
-    id = BigAutoField(primary_key=True)
-    event = ForeignKey(EventModel, on_delete=CASCADE, related_name="reminders")
-    minutes_before = IntegerField(null=True, default=10)

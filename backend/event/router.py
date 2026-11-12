@@ -4,9 +4,9 @@ from chiphub_shared.contracts import event
 from chiphub_shared.contracts.base import wait_for
 from chiphub_shared.schemas.event import (
     EventCreateSchema,
-    EventListSchema,
     EventRespondSchema,
     EventSchema,
+    EventSearchSchema,
     EventUpdateSchema,
 )
 
@@ -14,8 +14,8 @@ router = Router(tags=["event"])
 
 
 @router.get("/", response=list[EventSchema])
-def event_list(request, query: Query[EventListSchema]):
-    return wait_for(event.event_list(query))
+def event_list(request, search: Query[EventSearchSchema]):
+    return wait_for(event.event_list(search))
 
 
 @router.post("/", response=EventSchema)
