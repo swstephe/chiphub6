@@ -78,8 +78,8 @@ export function DocsTab() {
         }
     };
 
-    if (loading && !data) return <LoadingState />;
-    if (error) return <ErrorState error={error} />;
+    if (loading && data === undefined) return <LoadingState />;
+    if (error && data === undefined) return <ErrorState error={error} />;
 
     const docs = data ?? [];
 

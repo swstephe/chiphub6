@@ -12,6 +12,7 @@ import {
     DialogTitle,
     Fab,
     FormControl,
+    FormControlLabel,
     FormGroup,
     FormLabel,
     InputLabel,
@@ -148,8 +149,8 @@ export function MessagesTab() {
         }
     };
 
-    if (loading && !data) return <LoadingState />;
-    if (error) return <ErrorState error={error} />;
+    if (loading && data === undefined) return <LoadingState />;
+    if (error && data === undefined) return <ErrorState error={error} />;
 
     const messages = data ?? [];
 
@@ -318,20 +319,24 @@ function RecipientPicker({
             ) : (
                 <FormGroup>
                     {contacts.map((contact) => (
-                        <MenuItem
+                        <FormControlLabel
                             key={contact.id}
-                            dense
-                            onClick={() => onToggle(contact.id)}
-                            className="px-0!"
-                        >
-                            <Checkbox
-                                size="small"
-                                checked={selected.includes(contact.id)}
-                                tabIndex={-1}
-                                disableRipple
-                            />
-                            <ListItemText primary={contact.name} secondary={contact.email} />
-                        </MenuItem>
+                            control={
+                                <Checkbox
+                                    size="small"
+                                    checked={selected.includes(contact.id)}
+                                    onChange={() => onToggle(contact.id)}
+                                />
+                            }
+                            label={
+                                <Box>
+                                    <Typography variant="body2">{contact.name}</Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                        {contact.email}
+                                    </Typography>
+                                </Box>
+                            }
+                        />
                     ))}
                 </FormGroup>
             )}

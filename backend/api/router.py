@@ -1,6 +1,6 @@
-from api.camel import ApiRouter
+from api.ninja import Router
 
-router = ApiRouter(tags=["api"])
+router = Router(tags=["api"])
 
 
 @router.get("/hello/", response=str)

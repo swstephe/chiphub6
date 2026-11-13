@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useStore } from "@nanostores/react";
 import AddIcon from "@mui/icons-material/Add";
 import {
@@ -57,7 +57,8 @@ export function ContactsTab() {
         setFormOpen(false);
     };
 
-    const save = async () => {
+    const save = async (event?: FormEvent) => {
+        event?.preventDefault();
         setSaving(true);
         try {
             if (editing) {
@@ -83,8 +84,8 @@ export function ContactsTab() {
         }
     };
 
-    if (loading && !data) return <LoadingState />;
-    if (error) return <ErrorState error={error} />;
+    if (loading && data === undefined) return <LoadingState />;
+    if (error && data === undefined) return <ErrorState error={error} />;
 
     const contacts = data ?? [];
 
@@ -120,48 +121,55 @@ export function ContactsTab() {
             </Fab>
 
             <Dialog open={formOpen} onClose={closeForm} fullWidth maxWidth="xs">
-                <DialogTitle>{editing ? "Edit contact" : "New contact"}</DialogTitle>
-                <DialogContent className="flex flex-col gap-3 pt-2!">
-                    <TextField
-                        label="Name"
-                        value={form.name}
-                        onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        fullWidth
-                        required
-                        autoFocus
-                        margin="dense"
-                    />
-                    <TextField
-                        label="Email"
-                        type="email"
-                        value={form.email}
-                        onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        fullWidth
-                        required
-                        margin="dense"
-                    />
-                </DialogContent>
-                <DialogActions className="justify-between px-3!">
-                    {editing ? (
-                        <Button color="error" onClick={() => setDeleting(editing)} disabled={saving}>
-                            Delete
-                        </Button>
-                    ) : (
-                        <span />
-                    )}
-                    <Box className="flex gap-1">
-                        <Button onClick={closeForm} disabled={saving}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="contained"
-                            onClick={save}
-                            disabled={saving || !form.name.trim() || !form.email.trim()}
-                        >
-                            Save
-                        </Button>
-                    </Box>
-                </DialogActions>
+                <form onSubmit={save}>
+                    <DialogTitle>{editing ? "Edit contact" : "New contact"}</DialogTitle>
+                    <DialogContent className="flex flex-col gap-3 pt-2!">
+                        <TextField
+                            label="Name"
+                            value={form.name}
+                            onChange={(e) => setForm({ ...form, name: e.target.value })}
+                            fullWidth
+                            required
+                            autoFocus
+                            margin="dense"
+                        />
+                        <TextField
+                            label="Email"
+                            type="email"
+                            value={form.email}
+                            onChange={(e) => setForm({ ...form, email: e.target.value })}
+                            fullWidth
+                            required
+                            margin="dense"
+                        />
+                    </DialogContent>
+                    <DialogActions className="justify-between px-3!">
+                        {editing ? (
+                            <Button
+                                type="button"
+                                color="error"
+                                onClick={() => setDeleting(editing)}
+                                disabled={saving}
+                            >
+                                Delete
+                            </Button>
+                        ) : (
+                            <span />
+                        )}
+                        <Box className="flex gap-1">
+                            <Button type="button" onClick={closeForm} disabled={saving}>
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="contained"
+                                disabled={saving || !form.name.trim() || !form.email.trim()}
+                            >
+                                Save
+                            </Button>
+                        </Box>
+                    </DialogActions>
+                </form>
             </Dialog>
 
             <ConfirmDialog

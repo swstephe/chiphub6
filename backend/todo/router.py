@@ -1,4 +1,4 @@
-from api.camel import ApiRouter
+from api.ninja import Router
 from chiphub_shared.contracts import todo
 from chiphub_shared.contracts.base import wait_for
 from chiphub_shared.schemas.todo import (
@@ -7,7 +7,7 @@ from chiphub_shared.schemas.todo import (
     TodoUpdateSchema,
 )
 
-router = ApiRouter(tags=["todo"])
+router = Router(tags=["todo"])
 
 
 @router.get("/", response=list[TodoSchema])

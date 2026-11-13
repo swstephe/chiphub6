@@ -1,6 +1,6 @@
 from ninja import Query
 
-from api.camel import ApiRouter
+from api.ninja import Router
 from chiphub_shared.contracts import event
 from chiphub_shared.contracts.base import wait_for
 from chiphub_shared.schemas.event import (
@@ -11,7 +11,7 @@ from chiphub_shared.schemas.event import (
     EventUpdateSchema,
 )
 
-router = ApiRouter(tags=["event"])
+router = Router(tags=["event"])
 
 
 @router.get("/", response=list[EventSchema])

@@ -127,12 +127,78 @@ export const createApiMutatorStore = <Data = void, Result = unknown>({
     body,
     invalidate: invalidates = [],
 }: ApiMutatorOptions<Data>) =>
-    createMutatorStore<Data, Result>(({ data, invalidate }) => {
-        invalidates.forEach((store) => store.key && invalidate(store.key));
-        const sendBody = method !== "GET" && method !== "DELETE";
-        return apiFetch<Result>({
-            url: resolveUrlParts(urlParts, data),
-            method,
-            body: sendBody ? (body ? body(data) : data) : undefined,
-        });
-    });
+    // throttleCalls defaults to true, but loading is only cleared when the mutator
+    // store has listeners — our tabs call `.mutate()` without subscribing, so the
+    // first call would stick loading=true and silently no-op every later call.
+    createMutatorStore<Data, Result>(
+        async ({ data, revalidate, getCacheUpdater }) => {
+            const sendBody = method !== "GET" && method !== "DELETE";
+            const result = await apiFetch<Result>({
+                url: resolveUrlParts(urlParts, data),
+                method,
+                body: sendBody ? (body ? body(data) : data) : undefined,
+            });
+
+            // Soft-refresh lists: keep current rows on screen while refetching.
+            // (invalidate() deletes cache and briefly clears `data`, which remounts
+            // the tab body and looks like a full page refresh.)
+            for (const store of invalidates) {
+                if (!store.key) continue;
+                if (method === "POST" && result != null) {
+                    const [updateCache, current] = getCacheUpdater<unknown[]>(
+                        store.key,
+                        true,
+                    );
+                    if (Array.isArray(current)) {
+                        updateCache([...current, result]);
+                        continue;
+                    }
+                }
+                if (method === "DELETE" && data && typeof data === "object" && "id" in data) {
+                    const id = (data as { id: number }).id;
+                    const [updateCache, current] = getCacheUpdater<unknown[]>(
+                        store.key,
+                        true,
+                    );
+                    if (Array.isArray(current)) {
+                        updateCache(
+                            current.filter(
+                                (row) =>
+                                    !(
+                                        row &&
+                                        typeof row === "object" &&
+                                        "id" in row &&
+                                        (row as { id: number }).id === id
+                                    ),
+                            ),
+                        );
+                        continue;
+                    }
+                }
+                if (method === "PUT" && result != null && data && typeof data === "object" && "id" in data) {
+                    const id = (data as { id: number }).id;
+                    const [updateCache, current] = getCacheUpdater<unknown[]>(
+                        store.key,
+                        true,
+                    );
+                    if (Array.isArray(current)) {
+                        updateCache(
+                            current.map((row) =>
+                                row &&
+                                typeof row === "object" &&
+                                "id" in row &&
+                                (row as { id: number }).id === id
+                                    ? result
+                                    : row,
+                            ),
+                        );
+                        continue;
+                    }
+                }
+                revalidate(store.key);
+            }
+
+            return result;
+        },
+        { throttleCalls: false },
+    );

@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import { useStore } from "@nanostores/react";
 import AddIcon from "@mui/icons-material/Add";
 import {
+    Alert,
     Box,
     Button,
     Checkbox,
@@ -11,12 +12,12 @@ import {
     DialogTitle,
     Fab,
     FormControl,
+    FormControlLabel,
     FormGroup,
     FormLabel,
     List,
     ListItemButton,
     ListItemText,
-    MenuItem,
     TextField,
     Typography,
 } from "@mui/material";
@@ -41,21 +42,24 @@ interface EventForm {
     attendees: string[];
 }
 
-const emptyForm: EventForm = {
-    title: "",
-    description: "",
-    start: "",
-    end: "",
-    attendees: [],
-};
+function createEmptyForm(): EventForm {
+    return {
+        title: "",
+        description: "",
+        start: "",
+        end: "",
+        attendees: [],
+    };
+}
 
 export function EventsTab() {
     const { data, loading, error } = useStore($events);
     const contactsState = useStore($contacts);
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<EventSchema | null>(null);
-    const [form, setForm] = useState<EventForm>(emptyForm);
+    const [form, setForm] = useState<EventForm>(createEmptyForm);
     const [saving, setSaving] = useState(false);
+    const [formError, setFormError] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<EventSchema | null>(null);
 
     const contacts = contactsState.data ?? [];
@@ -68,9 +72,19 @@ export function EventsTab() {
         [data],
     );
 
+    const setField =
+        (key: keyof Omit<EventForm, "attendees">) =>
+        (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            const { value } = event.target;
+            setForm((prev) => ({ ...prev, [key]: value }));
+            setFormError(null);
+        };
+
     const openCreate = () => {
         setEditing(null);
-        setForm(emptyForm);
+        setForm(createEmptyForm());
+        setFormError(null);
+        setSaving(false);
         setFormOpen(true);
     };
 
@@ -83,6 +97,8 @@ export function EventsTab() {
             end: toDateTimeLocal(event.end),
             attendees: event.attendees.map((c) => c.email),
         });
+        setFormError(null);
+        setSaving(false);
         setFormOpen(true);
     };
 
@@ -100,11 +116,19 @@ export function EventsTab() {
         }));
     };
 
-    const save = async () => {
+    const save = async (event?: FormEvent) => {
+        event?.preventDefault();
+        const title = form.title.trim();
+        if (!title || !form.start || !form.end) {
+            setFormError("Title, start, and end are required.");
+            return;
+        }
+
         setSaving(true);
+        setFormError(null);
         try {
             const body = {
-                title: form.title.trim(),
+                title,
                 description: form.description.trim() || null,
                 start: fromDateTimeLocal(form.start),
                 end: fromDateTimeLocal(form.end),
@@ -116,6 +140,8 @@ export function EventsTab() {
                 await $eventCreate.mutate({ body });
             }
             setFormOpen(false);
+        } catch (err) {
+            setFormError(err instanceof Error ? err.message : "Failed to save event");
         } finally {
             setSaving(false);
         }
@@ -133,8 +159,8 @@ export function EventsTab() {
         }
     };
 
-    if (loading && !data) return <LoadingState />;
-    if (error) return <ErrorState error={error} />;
+    if (loading && data === undefined) return <LoadingState />;
+    if (error && data === undefined) return <ErrorState error={error} />;
 
     return (
         <Box className="relative flex min-h-0 flex-1 flex-col">
@@ -179,103 +205,107 @@ export function EventsTab() {
             </Fab>
 
             <Dialog open={formOpen} onClose={closeForm} fullWidth maxWidth="sm">
-                <DialogTitle>{editing ? "Edit event" : "New event"}</DialogTitle>
-                <DialogContent className="flex flex-col gap-3 pt-2!">
-                    <TextField
-                        label="Title"
-                        value={form.title}
-                        onChange={(e) => setForm({ ...form, title: e.target.value })}
-                        fullWidth
-                        required
-                        autoFocus
-                        margin="dense"
-                    />
-                    <TextField
-                        label="Description"
-                        value={form.description}
-                        onChange={(e) => setForm({ ...form, description: e.target.value })}
-                        fullWidth
-                        multiline
-                        minRows={2}
-                        margin="dense"
-                    />
-                    <TextField
-                        label="Start"
-                        type="datetime-local"
-                        value={form.start}
-                        onChange={(e) => setForm({ ...form, start: e.target.value })}
-                        fullWidth
-                        required
-                        margin="dense"
-                        slotProps={{ inputLabel: { shrink: true } }}
-                    />
-                    <TextField
-                        label="End"
-                        type="datetime-local"
-                        value={form.end}
-                        onChange={(e) => setForm({ ...form, end: e.target.value })}
-                        fullWidth
-                        required
-                        margin="dense"
-                        slotProps={{ inputLabel: { shrink: true } }}
-                    />
-                    <FormControl component="fieldset" margin="dense">
-                        <FormLabel component="legend">Attendees</FormLabel>
-                        {contacts.length === 0 ? (
-                            <Typography variant="body2" color="text.secondary" className="mt-1">
-                                Add contacts first to invite attendees.
-                            </Typography>
-                        ) : (
-                            <FormGroup>
-                                {contacts.map((contact) => (
-                                    <MenuItem
-                                        key={contact.id}
-                                        dense
-                                        onClick={() => toggleAttendee(contact.email)}
-                                        className="px-0!"
-                                    >
-                                        <Checkbox
-                                            size="small"
-                                            checked={form.attendees.includes(contact.email)}
-                                            tabIndex={-1}
-                                            disableRipple
-                                        />
-                                        <ListItemText
-                                            primary={contact.name}
-                                            secondary={contact.email}
-                                        />
-                                    </MenuItem>
-                                ))}
-                            </FormGroup>
+                <form onSubmit={save}>
+                    <DialogTitle>{editing ? "Edit event" : "New event"}</DialogTitle>
+                    <DialogContent className="flex flex-col gap-3 pt-2!">
+                        {formError && (
+                            <Alert severity="error" className="mt-1">
+                                {formError}
+                            </Alert>
                         )}
-                    </FormControl>
-                </DialogContent>
-                <DialogActions className="justify-between px-3!">
-                    {editing ? (
-                        <Button color="error" onClick={() => setDeleting(editing)} disabled={saving}>
-                            Delete
-                        </Button>
-                    ) : (
-                        <span />
-                    )}
-                    <Box className="flex gap-1">
-                        <Button onClick={closeForm} disabled={saving}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="contained"
-                            onClick={save}
-                            disabled={
-                                saving ||
-                                !form.title.trim() ||
-                                !form.start ||
-                                !form.end
-                            }
-                        >
-                            Save
-                        </Button>
-                    </Box>
-                </DialogActions>
+                        <TextField
+                            label="Title"
+                            value={form.title}
+                            onChange={setField("title")}
+                            fullWidth
+                            required
+                            autoFocus
+                            margin="dense"
+                        />
+                        <TextField
+                            label="Description"
+                            value={form.description}
+                            onChange={setField("description")}
+                            fullWidth
+                            multiline
+                            minRows={2}
+                            margin="dense"
+                        />
+                        <TextField
+                            label="Start"
+                            type="datetime-local"
+                            value={form.start}
+                            onChange={setField("start")}
+                            fullWidth
+                            required
+                            margin="dense"
+                            slotProps={{ inputLabel: { shrink: true } }}
+                        />
+                        <TextField
+                            label="End"
+                            type="datetime-local"
+                            value={form.end}
+                            onChange={setField("end")}
+                            fullWidth
+                            required
+                            margin="dense"
+                            slotProps={{ inputLabel: { shrink: true } }}
+                        />
+                        <FormControl component="fieldset" margin="dense">
+                            <FormLabel component="legend">Attendees</FormLabel>
+                            {contacts.length === 0 ? (
+                                <Typography variant="body2" color="text.secondary" className="mt-1">
+                                    Add contacts first to invite attendees.
+                                </Typography>
+                            ) : (
+                                <FormGroup>
+                                    {contacts.map((contact) => (
+                                        <FormControlLabel
+                                            key={contact.id}
+                                            control={
+                                                <Checkbox
+                                                    size="small"
+                                                    checked={form.attendees.includes(contact.email)}
+                                                    onChange={() => toggleAttendee(contact.email)}
+                                                />
+                                            }
+                                            label={
+                                                <Box>
+                                                    <Typography variant="body2">{contact.name}</Typography>
+                                                    <Typography variant="caption" color="text.secondary">
+                                                        {contact.email}
+                                                    </Typography>
+                                                </Box>
+                                            }
+                                        />
+                                    ))}
+                                </FormGroup>
+                            )}
+                        </FormControl>
+                    </DialogContent>
+                    <DialogActions className="justify-between px-3!">
+                        {editing ? (
+                            <Button
+                                type="button"
+                                color="error"
+                                onClick={() => setDeleting(editing)}
+                                disabled={saving}
+                            >
+                                Delete
+                            </Button>
+                        ) : (
+                            <span />
+                        )}
+                        <Box className="flex gap-1">
+                            <Button type="button" onClick={closeForm} disabled={saving}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" variant="contained" disabled={saving}>
+                                Save
+                            </Button>
+                        </Box>
+                    </DialogActions>
+                </form>
             </Dialog>
 
             <ConfirmDialog

@@ -1,6 +1,6 @@
 from ninja import Query
 
-from api.camel import ApiRouter
+from api.ninja import Router
 from chiphub_shared.contracts import contact
 from chiphub_shared.contracts.base import wait_for
 from chiphub_shared.schemas.contact import (
@@ -10,7 +10,7 @@ from chiphub_shared.schemas.contact import (
     ContactUpdateSchema,
 )
 
-router = ApiRouter(tags=["contact"])
+router = Router(tags=["contact"])
 
 
 @router.get("/", response=list[ContactSchema])
