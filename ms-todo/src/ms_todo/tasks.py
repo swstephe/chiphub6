@@ -33,7 +33,7 @@ def todo_get(id: int) -> TodoSchema:
 
 
 @validate_call
-def todo_list(search: str) -> list[TodoSchema]:
+def todo_list(search: str | None = None) -> list[TodoSchema]:
     q = select(ItemModel).order_by(col(ItemModel.created_at).desc())
     if search:
         q = q.where(col(ItemModel.item).ilike(f"%{search}%"))

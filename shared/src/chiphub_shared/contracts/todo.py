@@ -26,8 +26,8 @@ def todo_get(id: int) -> Job:
     return enqueue(q, f"{MODULE}.todo_get", id)
 
 
-def todo_list() -> Job:
-    return enqueue(q, f"{MODULE}.todo_list")
+def todo_list(search: str | None = None) -> Job:
+    return enqueue(q, f"{MODULE}.todo_list", search)
 
 
 def todo_update(id: int, item: TodoUpdateSchema) -> Job:

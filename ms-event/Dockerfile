@@ -1,12 +1,11 @@
 # syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim AS builder
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv
 WORKDIR /app/ms-event
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential libgomp1 \
+        build-essential libgomp1 \
     && rm -rf /var/lib/apt/lists/*
-
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=ms-event/pyproject.toml,target=pyproject.toml \
@@ -25,21 +24,17 @@ FROM python:3.14-slim-trixie
 WORKDIR /app/ms-event
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgomp1 \
+        libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
+COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /app/shared /app/shared
 COPY --from=builder /app/ms-event /app/ms-event
 
-ENV PATH="/app/ms-event/.venv/bin:$PATH" \
-    PYTHONBUFFERED=1
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1
 
 COPY ms-event/scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
-
-RUN useradd -u 1000 chiphub \
-    && chown -R chiphub:chiphub /app/ms-event /app/shared
-
-USER chiphub
 
 CMD ["/usr/local/bin/entrypoint.sh"]

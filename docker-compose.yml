@@ -49,6 +49,7 @@ services:
       retries: 5
 
   backend:
+    image: chiphub6-backend
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -58,6 +59,7 @@ services:
       AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
       AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
       AWS_S3_ENDPOINT_SCHEME: http
+      DEBUG: "1"
       POSTGRES_HOST: ${POSTGRES_HOST}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -67,15 +69,25 @@ services:
       REDIS_DB: ${REDIS_DB}
     ports:
       - "8000:8000"
+    volumes: &backend-code
+      - ./backend:/app/backend
+      - ./shared:/app/shared
 
   # Redis pub/sub → Channels bridge for task status WebSocket clients
   backend-task-bridge:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    command: ["python", "manage.py", "listen_task_status"]
+    image: chiphub6-backend
+    command:
+      [
+        "watchfiles",
+        "--filter",
+        "python",
+        "python manage.py listen_task_status",
+        "/app/backend",
+        "/app/shared",
+      ]
     depends_on: [postgres, redis, backend]
     environment: *backend-env
+    volumes: *backend-code
 
   frontend:
     build:
@@ -84,15 +96,20 @@ services:
     depends_on: [backend]
     environment:
       BACKEND_URL: http://backend:8000
+    # Use the bind-mounted script so lockfile-hash reinstalls apply without rebuild.
+    command: ["/app/frontend/scripts/entrypoint.sh"]
     ports:
-      - "8080:80"
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app/frontend
+      - frontend-node-modules:/app/frontend/node_modules
 
   ms-contact:
     build:
       context: .
       dockerfile: ms-contact/Dockerfile
     depends_on: [postgres, redis, seaweedfs]
-    environment:
+    environment: &ms-env
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
       AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
       AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
@@ -105,6 +122,9 @@ services:
       REDIS_PORT: ${REDIS_PORT}
       REDIS_DB: ${REDIS_DB}
       QUEUE_NAME: contact
+    volumes:
+      - ./ms-contact:/app/ms-contact
+      - ./shared:/app/shared
 
   ms-doc:
     build:
@@ -112,18 +132,11 @@ services:
       dockerfile: ms-doc/Dockerfile
     depends_on: [postgres, redis, seaweedfs]
     environment:
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
-      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
-      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
-      AWS_S3_ENDPOINT_SCHEME: http
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_PORT: ${POSTGRES_PORT}
-      REDIS_HOST: ${REDIS_HOST}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_DB: ${REDIS_DB}
+      <<: *ms-env
       QUEUE_NAME: doc
+    volumes:
+      - ./ms-doc:/app/ms-doc
+      - ./shared:/app/shared
 
   ms-event:
     build:
@@ -131,18 +144,11 @@ services:
       dockerfile: ms-event/Dockerfile
     depends_on: [postgres, redis, seaweedfs]
     environment:
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
-      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
-      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
-      AWS_S3_ENDPOINT_SCHEME: http
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_PORT: ${POSTGRES_PORT}
-      REDIS_HOST: ${REDIS_HOST}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_DB: ${REDIS_DB}
+      <<: *ms-env
       QUEUE_NAME: event
+    volumes:
+      - ./ms-event:/app/ms-event
+      - ./shared:/app/shared
 
   ms-message:
     build:
@@ -150,18 +156,11 @@ services:
       dockerfile: ms-message/Dockerfile
     depends_on: [postgres, redis, seaweedfs]
     environment:
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
-      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
-      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
-      AWS_S3_ENDPOINT_SCHEME: http
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_PORT: ${POSTGRES_PORT}
-      REDIS_HOST: ${REDIS_HOST}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_DB: ${REDIS_DB}
+      <<: *ms-env
       QUEUE_NAME: message
+    volumes:
+      - ./ms-message:/app/ms-message
+      - ./shared:/app/shared
 
   ms-todo:
     build:
@@ -169,19 +168,13 @@ services:
       dockerfile: ms-todo/Dockerfile
     depends_on: [postgres, redis, seaweedfs]
     environment:
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
-      AWS_S3_ENDPOINT_HOST: ${AWS_S3_ENDPOINT_HOST}
-      AWS_S3_ENDPOINT_PORT: ${AWS_S3_ENDPOINT_PORT}
-      AWS_S3_ENDPOINT_SCHEME: http
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_PORT: ${POSTGRES_PORT}
-      REDIS_HOST: ${REDIS_HOST}
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_DB: ${REDIS_DB}
+      <<: *ms-env
       QUEUE_NAME: todo
+    volumes:
+      - ./ms-todo:/app/ms-todo
+      - ./shared:/app/shared
 
 volumes:
   postgres-data:
   seaweed-data:
+  frontend-node-modules:

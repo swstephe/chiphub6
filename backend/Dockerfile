@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim AS builder
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv
 WORKDIR /app/backend
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-    build-essential libpq-dev libpq5 curl \
+        build-essential libpq-dev libpq5 curl \
     && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -26,21 +26,17 @@ WORKDIR /app/backend
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq5 curl \
-    && rm -rf /usr/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/*
 
+COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /app/shared /app/shared
 COPY --from=builder /app/backend /app/backend
 
-ENV PATH="/app/backend/.venv/bin:$PATH" \
-    PYTHONBUFFERED=1
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1
 
 COPY backend/scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
-
-RUN useradd -u 1000 chiphub \
-    && chown -R chiphub:chiphub /app/backend /app/shared
-
-USER chiphub
 
 EXPOSE 8000
 

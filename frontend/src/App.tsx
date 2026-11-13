@@ -1,131 +1,93 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
-import {Button} from "@mui/material";
+import { useState, type ReactNode, type SyntheticEvent } from "react";
+import {
+    AppBar,
+    Box,
+    CssBaseline,
+    Tab,
+    Tabs,
+    Toolbar,
+    Typography,
+} from "@mui/material";
+import ContactsOutlinedIcon from "@mui/icons-material/ContactsOutlined";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
+import MailOutlinedIcon from "@mui/icons-material/MailOutlined";
+import CheckBoxOutlinedIcon from "@mui/icons-material/CheckBoxOutlined";
+
+import { TaskStatusSnackbar } from "./components/TaskStatusSnackbar";
+import { ContactsTab } from "./components/tabs/ContactsTab";
+import { DocsTab } from "./components/tabs/DocsTab";
+import { EventsTab } from "./components/tabs/EventsTab";
+import { MessagesTab } from "./components/tabs/MessagesTab";
+import { TodosTab } from "./components/tabs/TodosTab";
+
+const tabs = [
+    { key: "contacts", label: "Contacts", icon: <ContactsOutlinedIcon fontSize="small" /> },
+    { key: "docs", label: "Docs", icon: <DescriptionOutlinedIcon fontSize="small" /> },
+    { key: "events", label: "Events", icon: <EventOutlinedIcon fontSize="small" /> },
+    { key: "messages", label: "Messages", icon: <MailOutlinedIcon fontSize="small" /> },
+    { key: "todos", label: "Todos", icon: <CheckBoxOutlinedIcon fontSize="small" /> },
+] as const;
+
+type TabKey = (typeof tabs)[number]["key"];
+
+const panels: Record<TabKey, ReactNode> = {
+    contacts: <ContactsTab />,
+    docs: <DocsTab />,
+    events: <EventsTab />,
+    messages: <MessagesTab />,
+    todos: <TodosTab />,
+};
 
 function App() {
-  const [count, setCount] = useState(0)
+    const [tab, setTab] = useState<TabKey>("contacts");
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-        <div className="p-8">
-          <Button
-            variant="contained"
-            className="bg-emerald-600 hover:bg-emerald-700 rounded-full px-6 py-2 text-transform-none"
-          >
-            MUI Button with Tailwind Overrides
-          </Button>
-        </div>
-      </section>
+    const handleChange = (_: SyntheticEvent, value: TabKey) => {
+        setTab(value);
+    };
 
-      <div className="ticks"></div>
+    return (
+        <>
+            <CssBaseline />
+            <Box className="flex h-dvh flex-col bg-slate-50 text-slate-900">
+                <AppBar position="static" elevation={0} color="inherit" className="border-b border-slate-200">
+                    <Toolbar variant="dense" className="min-h-12!">
+                        <Typography variant="h6" className="font-semibold tracking-tight">
+                            Office
+                        </Typography>
+                    </Toolbar>
+                    <Tabs
+                        value={tab}
+                        onChange={handleChange}
+                        variant="scrollable"
+                        scrollButtons="auto"
+                        aria-label="Office sections"
+                        className="min-h-12!"
+                    >
+                        {tabs.map((t) => (
+                            <Tab
+                                key={t.key}
+                                value={t.key}
+                                label={t.label}
+                                icon={t.icon}
+                                iconPosition="start"
+                                className="min-h-12! text-transform-none"
+                            />
+                        ))}
+                    </Tabs>
+                </AppBar>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
+                <Box
+                    component="main"
+                    className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col bg-white shadow-sm"
                 >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+                    {panels[tab]}
+                </Box>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+                <TaskStatusSnackbar />
+            </Box>
+        </>
+    );
 }
 
-export default App
+export default App;

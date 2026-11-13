@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec python -m ms_message
+exec watchfiles --filter python "python -m ms_message" /app/ms-message/src /app/shared/src

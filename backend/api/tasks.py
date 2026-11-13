@@ -28,7 +28,8 @@ class TaskStatusConsumer(AsyncWebsocketConsumer):
     async def disconnect(self, code):
         await self.channel_layer.group_discard(TASK_UPDATES_GROUP, self.channel_name)
 
-    async def task_broadcast(self, event):
+    async def task_status_update(self, event):
+        # Channels maps group_send type "task_status_update" → this handler.
         payload = event["payload"]
         await self.send(text_data=json.dumps(payload))
 

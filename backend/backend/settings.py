@@ -33,6 +33,9 @@ DEBUG = env("DEBUG")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")
 
+# Browser UI (Vite) talks to this API cross-origin in local/dev.
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+
 
 # Application definition
 

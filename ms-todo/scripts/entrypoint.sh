@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec python -m ms_todo
+exec watchfiles --filter python "python -m ms_todo" /app/ms-todo/src /app/shared/src

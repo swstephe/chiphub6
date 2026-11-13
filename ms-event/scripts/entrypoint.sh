@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec python -m ms_event
+exec watchfiles --filter python "python -m ms_event" /app/ms-event/src /app/shared/src

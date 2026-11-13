@@ -39,7 +39,7 @@ class ItemModel(SQLModel, table=True):
         sa_column=sa.Column("item", sa.String(255), nullable=True),
     )
     done: bool = Field(
-        default=True,
+        default=False,
         sa_column=sa.Column("done", sa.Boolean(), nullable=False),
     )
     completed_at: _dt.datetime | None = Field(
