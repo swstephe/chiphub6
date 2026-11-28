@@ -5,7 +5,7 @@ from shared.schemas.base import Contract
 class ContactSchema(Contract):
     id: int
     name: str
-    email: str
+    email: str | None = None
     created_at: datetime
     updated_at: datetime | None = None
 

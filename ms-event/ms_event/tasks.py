@@ -52,7 +52,7 @@ def event_list(search: EventSearchSchema) -> list[EventSchema]:
         )
     return [
         EventSchema.model_validate(row)
-        for row in EventModel.objects.filter(query).order_by(EventModel.start)
+        for row in EventModel.objects.filter(query).order_by("start")
     ]
 
 

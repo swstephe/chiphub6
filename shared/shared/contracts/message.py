@@ -11,10 +11,6 @@ QUEUE_NAME = "message"
 q = Queue(QUEUE_NAME, connection=redis)
 
 
-def message_draft(body: MessageCreateSchema) -> Job:
-    return enqueue(q, f"{MODULE}.message_draft", body.model_dump())
-
-
 def message_delete(id: int) -> Job:
     return enqueue(q, f"{MODULE}.message_delete", id)
 

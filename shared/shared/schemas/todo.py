@@ -9,7 +9,7 @@ class TodoCreateSchema(Contract):
 
 class TodoSchema(Contract):
     id: int
-    item: str
+    item: str | None = None
     done: bool
     completed_at: datetime | None = None
     created_at: datetime

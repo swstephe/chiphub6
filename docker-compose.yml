@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5433:${DB_PORT}"
+      - ${DB_HOST_PORT:-${DB_PORT:-5432}}:${DB_PORT:-5432}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -27,7 +27,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6380:${REDIS_PORT}"
+      - ${REDIS_HOST_PORT:-${REDIS_PORT:-6379}}:${REDIS_PORT:-6379}
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -38,13 +38,14 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    depends_on: [postgres, redis, seaweedfs]
+    depends_on: [postgres, redis]
     environment: &backend-env
-      DJANGO_DEBUG: "1"
       DB_HOST: ${DB_HOST}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_PORT: ${DB_PORT}
+      DJANGO_DEBUG: "1"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
       REDIS_HOST: ${REDIS_HOST}
       REDIS_PORT: ${REDIS_PORT}
       REDIS_DB: ${REDIS_DB}
@@ -89,7 +90,7 @@ services:
     build:
       context: .
       dockerfile: ms-contact/Dockerfile
-    depends_on: [postgres, redis, seaweedfs]
+    depends_on: [postgres, redis]
     environment:
       <<: *ms-env
       QUEUE_NAME: contact
@@ -101,7 +102,7 @@ services:
     build:
       context: .
       dockerfile: ms-doc/Dockerfile
-    depends_on: [postgres, redis, seaweedfs]
+    depends_on: [postgres, redis]
     environment:
       <<: *ms-env
       QUEUE_NAME: doc
@@ -113,7 +114,7 @@ services:
     build:
       context: .
       dockerfile: ms-event/Dockerfile
-    depends_on: [postgres, redis, seaweedfs]
+    depends_on: [postgres, redis]
     environment:
       <<: *ms-env
       QUEUE_NAME: event
@@ -125,7 +126,7 @@ services:
     build:
       context: .
       dockerfile: ms-message/Dockerfile
-    depends_on: [postgres, redis, seaweedfs]
+    depends_on: [postgres, redis]
     environment:
       <<: *ms-env
       QUEUE_NAME: message
@@ -137,7 +138,7 @@ services:
     build:
       context: .
       dockerfile: ms-todo/Dockerfile
-    depends_on: [postgres, redis, seaweedfs]
+    depends_on: [postgres, redis]
     environment:
       <<: *ms-env
       QUEUE_NAME: todo

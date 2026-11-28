@@ -33,7 +33,7 @@ def contact_list(search: ContactSearchSchema) -> list[ContactSchema]:
         query |= Q(email__icontains=search.email)
     return [
         ContactSchema.model_validate(row)
-        for row in ContactModel.objects.filter(query).order_by(ContactModel.name)
+        for row in ContactModel.objects.filter(query).order_by("name")
     ]
 
 

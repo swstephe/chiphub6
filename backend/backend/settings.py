@@ -13,28 +13,26 @@ import channels_redis.core
 import environ
 from pathlib import Path
 
+from shared.settings import *  # noqa: F403
+from shared.settings import INSTALLED_APPS as SHARED_APPS, env
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-env = environ.Env(
-    DEBUG=(bool, False),
-)
-environ.Env.read_env(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = env("SECRET_KEY")
+SECRET_KEY = env.str("DJANGO_SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = env("DEBUG")
+DEBUG = env.bool("DJANGO_DEBUG", False)
 
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["*"])
 
 # Browser UI (Vite) talks to this API cross-origin in local/dev.
-CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", DEBUG)
 
 
 # Application definition
@@ -47,16 +45,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.postgres",
-    "channels",
-    "channels_redis",
-    "django_rq",
-    "api",
-    "contact",
-    "doc",
-    "event",
-    "message",
-    "todo",
+    *SHARED_APPS,
 ]
 
 MIDDLEWARE = [
@@ -91,14 +80,6 @@ TEMPLATES = [
 ASGI_APPLICATION = "backend.asgi.application"
 
 
-# Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-
-DATABASES = {
-    "default": env.db("DATABASE_URL"),
-}
-
-
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
@@ -117,25 +98,11 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
-# Internationalization
-# https://docs.djangoproject.com/en/6.1/topics/i18n/
-
-LANGUAGE_CODE = "en-us"
-
-TIME_ZONE = "UTC"
-
-USE_I18N = True
-
-USE_TZ = True
-
-
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
@@ -145,11 +112,6 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
-
-REDIS_HOST = env("REDIS_HOST")
-REDIS_PORT = env("REDIS_PORT")
-REDIS_DB = env("REDIS_DB")
-REDIS_URL = "".join(("redis://", REDIS_HOST, ":", REDIS_PORT, "/", REDIS_DB))
 
 CHANNEL_LAYERS = {
     "default": {
@@ -163,20 +125,4 @@ CHANNEL_LAYERS = {
             ]
         }
     }
-}
-
-QUEUE = {
-    "HOST": REDIS_HOST,
-    "PORT": REDIS_PORT,
-    "DB": REDIS_DB,
-    "DEFAULT_TIMEOUT": env("RQ_TIMEOUT", int),
-    "DEFAULT_RESULT_TTL": env("RQ_RESULT_TTL", int),
-}
-RQ_QUEUES = {
-    "default": QUEUE,
-    "event": QUEUE,
-    "contact": QUEUE,
-    "doc": QUEUE,
-    "message": QUEUE,
-    "todo": QUEUE,
 }

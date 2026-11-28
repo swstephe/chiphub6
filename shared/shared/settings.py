@@ -65,4 +65,9 @@ RQ_QUEUES = {
 INSTALLED_APPS = [
     "django.contrib.postgres",
     "django_rq",
+    "shared.contact",
+    "shared.doc",
+    "shared.event",
+    "shared.message",
+    "shared.todo",
 ]

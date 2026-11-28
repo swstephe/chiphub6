@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export DJANGO_SETTINGS_MODULE=shared.settings
+
 exec watchfiles --filter python \
-  "python -m ms_event.manage rqworker event" \
+  "python -m django rqworker event" \
    /app/ms-event \
    /app/shared

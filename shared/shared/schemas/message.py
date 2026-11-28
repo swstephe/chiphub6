@@ -23,10 +23,10 @@ class MessageSchema(Contract):
 class MessageCreateSchema(Contract):
     title: str
     path: str
-    sender: ContactSchema
-    recipients_to: list[ContactSchema] = Field(default_factory=list)
-    recipients_cc: list[ContactSchema] = Field(default_factory=list)
-    recipients_bcc: list[ContactSchema] = Field(default_factory=list)
+    sender: str
+    recipients_to: list[str] = Field(default_factory=list)
+    recipients_cc: list[str] = Field(default_factory=list)
+    recipients_bcc: list[str] = Field(default_factory=list)
 
 
 class MessageSearchSchema(Contract):
