@@ -12,8 +12,8 @@ from asgiref.sync import async_to_sync
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.layers import get_channel_layer
 
-from chiphub_shared.queue import redis
-from chiphub_shared.task import TASK_STATUS_CHANNEL
+from shared.queue import redis
+from shared.task import TASK_STATUS_CHANNEL
 
 log = logging.getLogger(__name__)
 

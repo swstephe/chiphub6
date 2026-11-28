@@ -1,9 +1,9 @@
 from ninja import Query
 
 from api.ninja import Router
-from chiphub_shared.contracts import doc
-from chiphub_shared.contracts.base import wait_for
-from chiphub_shared.schemas.doc import (
+from shared.contracts import doc
+from shared.contracts.base import wait_for
+from shared.schemas.doc import (
     DocCreateSchema,
     DocSchema,
     DocSearchSchema,

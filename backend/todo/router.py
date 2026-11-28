@@ -1,7 +1,7 @@
 from api.ninja import Router
-from chiphub_shared.contracts import todo
-from chiphub_shared.contracts.base import wait_for
-from chiphub_shared.schemas.todo import (
+from shared.contracts import todo
+from shared.contracts.base import wait_for
+from shared.schemas.todo import (
     TodoCreateSchema,
     TodoSchema,
     TodoUpdateSchema,
