@@ -1,20 +1,13 @@
-from typing import Any
-
 import django_rq
 
-from ninja import Router, Schema
+from ninja import Router
 
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
 
+from api.schemas import TaskStatus
+
 router = Router(tags=["api"], by_alias=True)
-
-
-class TaskStatus(Schema):
-    job_id: str
-    status: str
-    result: Any = None
-    meta: dict[str, Any] | None = None
 
 
 @router.get("/hello/", response=str)
