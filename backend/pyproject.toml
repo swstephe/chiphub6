@@ -18,3 +18,29 @@ dependencies = [
 
 [tool.uv.sources]
 shared = { path = "../shared", editable = true }
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+testpaths = ["tests"]
+# A test marked xfail documents a known bug; it fails the run once the bug is
+# fixed, so the marker gets removed.
+xfail_strict = true
+# The integration tests run the real worker tasks in-process, so the worker
+# packages must be importable; they are not dependencies of the backend.
+pythonpath = [
+    ".",
+    "../ms-contact",
+    "../ms-doc",
+    "../ms-event",
+    "../ms-message",
+    "../ms-todo",
+]
+
+[dependency-groups]
+dev = [
+    "daphne>=4.2.3",
+    "fakeredis>=2.41.0",
+    "moto[s3]>=5.2.6",
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+]

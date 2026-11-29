@@ -25,6 +25,9 @@ def ensure_bucket():
 
 
 class SeaweedAdapter(Store):
+    def delete(self, path: str):
+        s3_client.delete_object(Bucket=settings.SEAWEED_BUCKET_NAME, Key=path)
+
     def get(self, path: str, local_path: str):
         os.makedirs(os.path.dirname(local_path), exist_ok=True)
         s3_client.download_file(

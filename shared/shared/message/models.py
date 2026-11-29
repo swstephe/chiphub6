@@ -26,6 +26,21 @@ class MessageModel(Model):
     created_at = DateTimeField(auto_now_add=True)
     updated_at = DateTimeField(auto_now=True)
 
+    def contacts(self, kind: str) -> list[ContactModel]:
+        return [row.contact for row in self.recipients.all() if row.kind == kind]
+
+    @property
+    def recipients_to(self) -> list[ContactModel]:
+        return self.contacts("to")
+
+    @property
+    def recipients_cc(self) -> list[ContactModel]:
+        return self.contacts("cc")
+
+    @property
+    def recipients_bcc(self) -> list[ContactModel]:
+        return self.contacts("bcc")
+
 
 class MessageRecipientModel(Model):
     class Meta:

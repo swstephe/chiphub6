@@ -2,6 +2,7 @@ from django.db import transaction
 from django.db.models import Q
 from pydantic import validate_call
 
+from shared.contact.models import ContactModel
 from shared.event.models import (
     EventAttendeeModel,
     EventModel,
@@ -18,8 +19,10 @@ from shared.schemas.event import (
 @validate_call
 @transaction.atomic
 def event_create(body: EventCreateSchema) -> EventSchema:
-    event = EventModel.objects.create(**body.model_dump())
-    event.referesh_from_db()
+    data = body.model_dump()
+    attendees = data.pop("attendees")
+    event = EventModel.objects.create(**data)
+    event.attendees.set(ContactModel.objects.filter(email__in=attendees))
     return EventSchema.model_validate(event)
 
 
@@ -47,26 +50,30 @@ def event_list(search: EventSearchSchema) -> list[EventSchema]:
 
     if search.attendee:
         query &= (
-            Q(attendee__email__icontains=search.attendee)
-            | Q(attendee__name__icontains=search.attendee)
+            Q(attendees__email__icontains=search.attendee)
+            | Q(attendees__name__icontains=search.attendee)
         )
     return [
         EventSchema.model_validate(row)
-        for row in EventModel.objects.filter(query).order_by("start")
+        for row in
+        EventModel.objects.filter(query)
+        .prefetch_related("attendees")
+        .distinct()
+        .order_by("start")
     ]
 
 
 @validate_call
 @transaction.atomic
 def event_respond(id: int, respond: EventRespondSchema):
-    query = Q(id=id) & (
-        Q(attendee__email__icontains=respond.attendee)
-        | Q(attendee__name__icontains=respond.attendee)
+    attendee = EventAttendeeModel.objects.get(
+        Q(contact__email__icontains=respond.attendee)
+        | Q(contact__name__icontains=respond.attendee),
+        event_id=id,
     )
-    attendee = EventAttendeeModel.objects.filter(query, id=id).first()
-    if attendee:
-        attendee.status = respond.status
-        attendee.save()
+    attendee.status = EventAttendeeModel.Status[respond.status.name]
+    attendee.save()
+    return EventSchema.model_validate(attendee.event)
 
 
 @validate_call
@@ -74,10 +81,12 @@ def event_respond(id: int, respond: EventRespondSchema):
 def event_update(id: int, body: EventUpdateSchema) -> EventSchema:
     event = EventModel.objects.get(id=id)
     event_data = body.model_dump(exclude_unset=True)
+    attendees = event_data.pop("attendees", None)
     for key, value in event_data.items():
         setattr(event, key, value)
     event.save()
-    event.refresh_from_db()
+    if attendees is not None:
+        event.attendees.set(ContactModel.objects.filter(email__in=attendees))
     return EventSchema.model_validate(event)
 
 

@@ -10,8 +10,8 @@ from shared.schemas.doc import (
 call = service("doc")
 
 
-def doc_create(body: DocCreateSchema) -> Job:
-    return call("doc_create", body)
+def doc_create(body: DocCreateSchema, path: str) -> Job:
+    return call("doc_create", body, path)
 
 
 def doc_delete(id: int) -> Job:
@@ -26,5 +26,5 @@ def doc_list(search: DocSearchSchema) -> Job:
     return call("doc_list", search)
 
 
-def doc_update(id: int, body: DocUpdateSchema) -> Job:
-    return call("doc_update", id, body)
+def doc_update(id: int, body: DocUpdateSchema, path: str) -> Job:
+    return call("doc_update", id, body, path)

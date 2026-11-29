@@ -18,7 +18,7 @@ def service(name: str):
 def wait_for(job: Job, timeout: int = 60):
     result = job.latest_result(timeout=timeout)
     if result is None:
-        raise TaskTimeout(f"{job.func_name} still running after {timeout}s (task (job.id)")
+        raise TaskTimeout(f"{job.func_name} still running after {timeout}s (task {job.id})")
     if result.type == result.Type.SUCCESSFUL:
         return result.return_value
     detail = (result.exc_string or result.type.name).strip().splitlines()[-1]

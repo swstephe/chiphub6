@@ -1,7 +1,9 @@
-from ninja import Query, Router
+from ninja import File, Query, Router, UploadedFile
 
+from api.files import stored
 from shared.contracts import doc
 from shared.contracts.base import wait_for
+from shared.dependencies import get_store
 from shared.schemas.doc import (
     DocCreateSchema,
     DocSchema,
@@ -18,8 +20,9 @@ def doc_list(request, search: Query[DocSearchSchema]):
 
 
 @router.post("/", response=DocSchema)
-def doc_create(request, body: DocCreateSchema):
-    return wait_for(doc.doc_create(body))
+def doc_create(request, body: DocCreateSchema, file: File[UploadedFile]):
+    with stored("doc", file) as path:
+        return wait_for(doc.doc_create(body, path))
 
 
 @router.get("/{int:id}/", response=DocSchema)
@@ -28,10 +31,16 @@ def doc_get(request, id: int):
 
 
 @router.put("/{int:id}/", response=DocSchema)
-def doc_update(request, id: int, body: DocUpdateSchema):
-    return wait_for(doc.doc_update(id, body))
+def doc_update(request, id: int, body: DocUpdateSchema, file: File[UploadedFile]):
+    old_path = wait_for(doc.doc_get(id)).path
+    with stored("doc", file) as path:
+        updated = wait_for(doc.doc_update(id, body, path))
+    get_store().delete(old_path)
+    return updated
 
 
 @router.delete("/{int:id}/", response={204: None})
 def doc_delete(request, id: int):
-    wait_for(doc.doc_delete(id))
+    path = wait_for(doc.doc_delete(id))
+    if path:
+        get_store().delete(path)

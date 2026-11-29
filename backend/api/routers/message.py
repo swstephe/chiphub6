@@ -1,7 +1,9 @@
-from ninja import Query, Router
+from ninja import File, Query, Router, UploadedFile
 
+from api.files import stored
 from shared.contracts import message
 from shared.contracts.base import wait_for
+from shared.dependencies import get_store
 from shared.schemas.message import (
     MessageCreateSchema,
     MessageSchema,
@@ -18,8 +20,9 @@ def message_list(request, search: Query[MessageSearchSchema]):
 
 
 @router.post("/", response=MessageSchema)
-def message_create(request, body: MessageCreateSchema):
-    return wait_for(message.message_create(body))
+def message_create(request, body: MessageCreateSchema, file: File[UploadedFile]):
+    with stored("message", file) as path:
+        return wait_for(message.message_create(body, path))
 
 
 @router.get("/{int:id}/", response=MessageSchema)
@@ -28,8 +31,12 @@ def message_get(request, id: int):
 
 
 @router.put("/{int:id}/", response=MessageSchema)
-def message_update(request, id: int, body: MessageUpdateSchema):
-    return wait_for(message.message_update(id, body))
+def message_update(request, id: int, body: MessageUpdateSchema, file: File[UploadedFile]):
+    old_path = wait_for(message.message_get(id)).path
+    with stored("message", file) as path:
+        updated = wait_for(message.message_update(id, body, path))
+    get_store().delete(old_path)
+    return updated
 
 
 @router.post("/{int:id}/send/", response=str)
@@ -40,4 +47,6 @@ def message_send(request, id: int):
 
 @router.delete("/{int:id}/", response={204: None})
 def message_delete(request, id: int):
-    wait_for(message.message_delete(id))
+    path = wait_for(message.message_delete(id))
+    if path:
+        get_store().delete(path)

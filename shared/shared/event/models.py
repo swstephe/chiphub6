@@ -22,7 +22,7 @@ class EventModel(Model):
     description = CharField(max_length=255, null=True, blank=True)
     start = DateTimeField(null=True)
     end = DateTimeField(null=True)
-    attendees = ManyToManyField(ContactModel, related_name="events")
+    attendees = ManyToManyField(ContactModel, through="EventAttendeeModel", related_name="events")
     created_at = DateTimeField(auto_now_add=True)
     updated_at = DateTimeField(auto_now=True)
 

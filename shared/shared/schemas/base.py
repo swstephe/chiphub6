@@ -1,4 +1,5 @@
-from pydantic import BaseModel, ConfigDict
+from django.db.models import Manager
+from pydantic import BaseModel, ConfigDict, field_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -15,3 +16,9 @@ class Contract(BaseModel):
         alias_generator=to_camel,
         populate_by_name=True,
     )
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def expand_related(cls, value):
+        return list(value.all()) if isinstance(value, Manager) else value
+

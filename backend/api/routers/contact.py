@@ -32,6 +32,6 @@ def contact_update(request, id: int, body: ContactUpdateSchema):
     return wait_for(contact.contact_update(id, body))
 
 
-@router.delete("/{int:id}/")
+@router.delete("/{int:id}/", response={204: None})
 def contact_delete(request, id: int):
     wait_for(contact.contact_delete(id))

@@ -10,8 +10,8 @@ from shared.schemas.message import (
 call = service("message")
 
 
-def message_create(body: MessageCreateSchema) -> Job:
-    return call("message_create", body)
+def message_create(body: MessageCreateSchema, path: str) -> Job:
+    return call("message_create", body, path)
 
 
 def message_delete(id: int) -> Job:
@@ -30,5 +30,5 @@ def message_send(id: int) -> Job:
     return call("message_send", id)                     # reported over the websocket
 
 
-def message_update(id: int, query: MessageUpdateSchema) -> Job:
-    return call("message_update", id, query)
+def message_update(id: int, body: MessageUpdateSchema, path: str) -> Job:
+    return call("message_update", id, body, path)

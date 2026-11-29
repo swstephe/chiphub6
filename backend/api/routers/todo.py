@@ -1,4 +1,4 @@
-from ninja import Router, Status
+from ninja import Router
 
 from shared.contracts import todo
 from shared.contracts.base import wait_for
@@ -13,7 +13,7 @@ router = Router(tags=["todo"], by_alias=True)
 
 @router.get("/", response=list[TodoSchema])
 def todo_list(request, search: str | None = None):
-    return wait_for(todo.todo_list())
+    return wait_for(todo.todo_list(search))
 
 
 @router.post("/", response=TodoSchema)
@@ -39,4 +39,3 @@ def todo_update(request, id: int, item: TodoUpdateSchema):
 @router.delete("/{int:id}/", response={204: None})
 def todo_delete(request, id: int):
     wait_for(todo.todo_delete(id))
-    return Status(204, None)

@@ -29,11 +29,11 @@ def add_recipient(message: MessageModel, recipient: str, kind: str):
 
 @validate_call
 @transaction.atomic
-def message_create(body: MessageCreateSchema) -> MessageSchema:
+def message_create(body: MessageCreateSchema, path: str) -> MessageSchema:
     sender = ContactModel.objects.get(pk=body.sender)
     message = MessageModel.objects.create(
         title=body.title,
-        path=body.path,
+        path=path,
         sender=sender,
         created_at=timezone.now(),
     )
@@ -73,10 +73,11 @@ def message_list(search: MessageSearchSchema) -> list[MessageSchema]:
                 Q(recipients__contact__name__icontains=recipient)
                 | Q(recipients__contact__email__icontains=recipient)
             )
-        query &= recipient_match & Q(recipients__kind__ne=MessageRecipientModel.Kind.BCC.value)
+        visible = [MessageRecipientModel.Kind.TO, MessageRecipientModel.Kind.CC]
+        query &= recipient_match & Q(recipients__kind__in=visible)
     return [
         MessageSchema.model_validate(row)
-        for row in MessageModel.objects.filter(query).order_by("-created_at")
+        for row in MessageModel.objects.filter(query).distinct().order_by("-created_at")
     ]
 
 
@@ -87,22 +88,24 @@ def message_send(id: int) -> MessageSchema:
     message.sent = True
     message.sent_at = timezone.now()
     message.save()
-    message.refresh_from_db()
     return MessageSchema.model_validate(message)
 
 
 @validate_call
 @transaction.atomic
-def message_update(id: int, body: MessageUpdateSchema) -> MessageSchema:
+def message_update(id: int, body: MessageUpdateSchema, path: str) -> MessageSchema:
     message = MessageModel.objects.get(pk=id)
-    message_data = body.model_dump(exclude_unset=True)
-    for key, value in message_data.items():
-        setattr(message, key, value)
+    message.title = body.title
+    message.path = path
+    message.sender_id = body.sender.id
     message.save()
-    message.refresh_from_db()
     return MessageSchema.model_validate(message)
 
 
 @transaction.atomic
-def message_delete(id: int):
-    MessageModel.objects.filter(id=id).delete()
+def message_delete(id: int) -> str | None:
+    """Returns the path of the deleted message's file, for the caller to remove."""
+    message = MessageModel.objects.filter(id=id).first()
+    if message:
+        message.delete()
+        return message.path

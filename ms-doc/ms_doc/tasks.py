@@ -13,8 +13,8 @@ from shared.schemas.doc import (
 
 @validate_call
 @transaction.atomic
-def doc_create(body: DocCreateSchema) -> DocSchema:
-    doc = DocModel.objects.create(**body.model_dump())
+def doc_create(body: DocCreateSchema, path: str) -> DocSchema:
+    doc = DocModel.objects.create(**body.model_dump(), path=path)
     doc.refresh_from_db()
     return DocSchema.model_validate(doc)
 
@@ -37,8 +37,9 @@ def doc_list(search: DocSearchSchema) -> list[DocSchema]:
 
 @validate_call
 @transaction.atomic
-def doc_update(id: int, body: DocUpdateSchema) -> DocSchema:
+def doc_update(id: int, body: DocUpdateSchema, path: str) -> DocSchema:
     doc = DocModel.objects.get(pk=id)
+    doc.path = path
     doc_data = body.model_dump(exclude_unset=True)
     for key, value in doc_data.items():
         setattr(doc, key, value)
@@ -48,5 +49,9 @@ def doc_update(id: int, body: DocUpdateSchema) -> DocSchema:
 
 
 @transaction.atomic
-def doc_delete(id: int):
-    DocModel.objects.filter(id=id).delete()
+def doc_delete(id: int) -> str | None:
+    """Returns the path of the deleted doc's file, for the caller to remove."""
+    doc = DocModel.objects.filter(id=id).first()
+    if doc:
+        doc.delete()
+        return doc.path

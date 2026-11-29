@@ -39,6 +39,10 @@ def redis() -> Redis:
     return django_rq.get_connection()
 
 
+def describe(job: Job) -> dict[str, str | None]:
+    return {"queue": job.origin, "task": job.func_name}
+
+
 def broadcast_task_status(
         *,
         task_id: str | None = None,
@@ -77,6 +81,7 @@ def on_job_success(job: Job, connection: Redis, result: Any):
         status=TaskStatus.SUCCESS,
         message=f"{job.func_name} completed",
         progress=100.0,
+        extra=describe(job),
     )
 
 
@@ -91,6 +96,7 @@ def on_job_failure(
         task_id=job.id,
         status=TaskStatus.FAILURE,
         message=str(exc_value) if exc_value else f"{job.func_name} failed",
+        extra=describe(job),
     )
 
 def on_job_stopped(job: Job, connection: Redis):
@@ -98,6 +104,7 @@ def on_job_stopped(job: Job, connection: Redis):
         task_id=job.id,
         status=TaskStatus.STOPPED,
         message=f"{job.func_name} stopped",
+        extra=describe(job),
     )
 
 
@@ -115,6 +122,6 @@ def enqueue(queue: Queue, func_name: str, *args, notify: bool = True, **kwargs) 
         task_id=job.id,
         status=TaskStatus.QUEUED,
         message=f"{func_name} queued",
-        extra={"queue": queue.name, "task": func_name}
+        extra={"queue": queue.name, "task": func_name},
     )
     return job

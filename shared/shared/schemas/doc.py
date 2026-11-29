@@ -13,7 +13,6 @@ class DocSchema(Contract):
 
 class DocCreateSchema(Contract):
     title: str
-    path: str
 
 
 class DocSearchSchema(Contract):
@@ -22,4 +21,3 @@ class DocSearchSchema(Contract):
 
 class DocUpdateSchema(Contract):
     title: str
-    path: str

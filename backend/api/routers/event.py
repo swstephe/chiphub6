@@ -41,3 +41,4 @@ def event_update(request, id: int, body: EventUpdateSchema):
 @router.delete("/{int:id}/", response={204: None})
 def event_delete(request, id: int):
     wait_for(event.event_delete(id))
+

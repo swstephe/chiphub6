@@ -2,6 +2,9 @@ from typing import Protocol
 
 
 class Store(Protocol):
+    def delete(self, path: str):
+        ...
+
     def get(self, path: str, local_path: str):
         ...
 
