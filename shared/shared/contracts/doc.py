@@ -1,31 +1,30 @@
-from shared.queue import Job, Queue, redis
+from rq.job import Job
+
+from shared.contracts.base import service
 from shared.schemas.doc import (
     DocCreateSchema,
     DocSearchSchema,
     DocUpdateSchema,
 )
-from shared.task import enqueue
 
-MODULE = "ms_doc.tasks"
-QUEUE_NAME = "doc"
-q = Queue(QUEUE_NAME, connection=redis)
+call = service("doc")
 
 
 def doc_create(body: DocCreateSchema) -> Job:
-    return enqueue(q, f"{MODULE}.doc_create", body.model_dump())
+    return call("doc_create", body)
 
 
 def doc_delete(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.doc_delete", id)
+    return call("doc_delete", id)
 
 
 def doc_get(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.doc_get", id)
+    return call("doc_get", id)
 
 
 def doc_list(search: DocSearchSchema) -> Job:
-    return enqueue(q, f"{MODULE}.doc_list", search.model_dump())
+    return call("doc_list", search)
 
 
 def doc_update(id: int, body: DocUpdateSchema) -> Job:
-    return enqueue(q, f"{MODULE}.doc_update", id, body.model_dump())
+    return call("doc_update", id, body)

@@ -1,11 +1,9 @@
-x-ms-env: &ms-env
-  DB_HOST: ${DB_HOST}
-  DB_USERNAME: ${DB_USERNAME}
-  DB_PASSWORD: ${DB_PASSWORD}
-  DB_PORT: ${DB_PORT}
-  REDIS_HOST: ${REDIS_HOST}
-  REDIS_PORT: ${REDIS_PORT}
-  REDIS_DB: ${REDIS_DB}
+x-worker: &worker
+  env_file: .env
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    seaweedfs: { condition: service_healthy }
 
 services:
   postgres:
@@ -33,43 +31,55 @@ services:
       interval: 5s
       retries: 5
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    command: >
+      server
+      -dir=/data
+      -ip=seaweedfs
+      -ip.bind=0.0.0.0
+      -master.port=9333
+      -volume.port=8080
+      -filer
+      -s3
+      -s3.port=8333
+    ports:
+      - "8333:8333"   # S3 API (Django /boto3)
+      - "8888:8888"   # Filer UI/HTTP
+      - "9333:9333"   # Master API
+    volumes:
+      - seaweed_data:/data
+    healthcheck:
+      # optional: curl S3 or filer;
+      test: [ "CMD-SHELL", "wget -q -O- http://localhost:9333/cluster/status || exit 1" ]
+      interval: 10s
+      retries: 5
+
   backend:
     image: chiphub6-backend
     build:
       context: .
       dockerfile: backend/Dockerfile
-    depends_on: [postgres, redis]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
     environment: &backend-env
       DB_HOST: ${DB_HOST}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_PORT: ${DB_PORT}
-      DJANGO_DEBUG: "1"
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
       REDIS_HOST: ${REDIS_HOST}
       REDIS_PORT: ${REDIS_PORT}
       REDIS_DB: ${REDIS_DB}
+      SEAWEED_HOST: ${SEAWEED_HOST:-seaweedfs}
     ports:
       - "8000:8000"
-    volumes: &backend-code
+    volumes:
       - ./backend:/app/backend
       - ./shared:/app/shared
-
-  # Redis pub/sub → Channels bridge for task status WebSocket clients
-  backend-task-bridge:
-    image: chiphub6-backend
-    command:
-      [
-        "watchfiles",
-        "--filter",
-        "python",
-        "python manage.py listen_task_status",
-        "/app/backend",
-        "/app/shared",
-      ]
-    depends_on: [postgres, redis, backend]
-    environment: *backend-env
-    volumes: *backend-code
 
   frontend:
     build:
@@ -87,66 +97,61 @@ services:
       - frontend-node-modules:/app/frontend/node_modules
 
   ms-contact:
+    <<: *worker
     build:
       context: .
-      dockerfile: ms-contact/Dockerfile
-    depends_on: [postgres, redis]
-    environment:
-      <<: *ms-env
-      QUEUE_NAME: contact
+      dockerfile: docker/worker.Dockerfile
+      args:
+        SERVICE: contact
     volumes:
       - ./ms-contact:/app/ms-contact
       - ./shared:/app/shared
 
   ms-doc:
+    <<: *worker
     build:
       context: .
-      dockerfile: ms-doc/Dockerfile
-    depends_on: [postgres, redis]
-    environment:
-      <<: *ms-env
-      QUEUE_NAME: doc
+      dockerfile: docker/worker.Dockerfile
+      args:
+        SERVICE: doc
     volumes:
       - ./ms-doc:/app/ms-doc
       - ./shared:/app/shared
 
   ms-event:
+    <<: *worker
     build:
       context: .
-      dockerfile: ms-event/Dockerfile
-    depends_on: [postgres, redis]
-    environment:
-      <<: *ms-env
-      QUEUE_NAME: event
+      dockerfile: docker/worker.Dockerfile
+      args:
+        SERVICE: event
     volumes:
       - ./ms-event:/app/ms-event
       - ./shared:/app/shared
 
   ms-message:
+    <<: *worker
     build:
       context: .
-      dockerfile: ms-message/Dockerfile
-    depends_on: [postgres, redis]
-    environment:
-      <<: *ms-env
-      QUEUE_NAME: message
+      dockerfile: docker/worker.Dockerfile
+      args:
+        SERVICE: message
     volumes:
       - ./ms-message:/app/ms-message
       - ./shared:/app/shared
 
   ms-todo:
+    <<: *worker
     build:
       context: .
-      dockerfile: ms-todo/Dockerfile
-    depends_on: [postgres, redis]
-    environment:
-      <<: *ms-env
-      QUEUE_NAME: todo
+      dockerfile: docker/worker.Dockerfile
+      args:
+        SERVICE: todo
     volumes:
       - ./ms-todo:/app/ms-todo
       - ./shared:/app/shared
 
 volumes:
   postgres-data:
-  seaweed-data:
+  seaweed_data:
   frontend-node-modules:

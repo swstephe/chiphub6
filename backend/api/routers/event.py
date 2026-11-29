@@ -1,6 +1,5 @@
-from ninja import Query
+from ninja import Query, Router
 
-from api.ninja import Router
 from shared.contracts import event
 from shared.contracts.base import wait_for
 from shared.schemas.event import (
@@ -11,7 +10,7 @@ from shared.schemas.event import (
     EventUpdateSchema,
 )
 
-router = Router(tags=["event"])
+router = Router(tags=["event"], by_alias=True)
 
 
 @router.get("/", response=list[EventSchema])

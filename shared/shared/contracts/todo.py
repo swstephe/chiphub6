@@ -1,34 +1,33 @@
+from rq.job import Job
+
 from shared.schemas.todo import (
     TodoCreateSchema,
     TodoUpdateSchema,
 )
-from shared.queue import Job, Queue, redis
-from shared.task import enqueue
+from shared.contracts.base import service
 
-MODULE = "ms_todo.tasks"
-QUEUE_NAME = "todo"
-q = Queue(QUEUE_NAME, connection=redis)
+call = service("todo")
 
 
 def todo_complete(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.todo_complete", id)
+    return call("todo_complete", id)
 
 
 def todo_create(item: TodoCreateSchema) -> Job:
-    return enqueue(q, f"{MODULE}.todo_create", item.model_dump())
+    return call("todo_create", item)
 
 
 def todo_delete(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.todo_delete", id)
+    return call("todo_delete", id)
 
 
 def todo_get(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.todo_get", id)
+    return call("todo_get", id)
 
 
 def todo_list(search: str | None = None) -> Job:
-    return enqueue(q, f"{MODULE}.todo_list", search)
+    return call("todo_list", search)
 
 
 def todo_update(id: int, item: TodoUpdateSchema) -> Job:
-    return enqueue(q, f"{MODULE}.todo_update", id, item.model_dump())
+    return call("todo_update", id, item)

@@ -1,15 +1,15 @@
 from datetime import datetime, timezone
 from enum import Enum
+from functools import cache
 from typing import Any
 
+import django_rq
 from pydantic import BaseModel, ConfigDict
 from redis import Redis
 from rq import get_current_job
 from rq.callbacks import Callback
 from rq.job import Job
 from rq.queue import Queue
-
-from shared.queue import redis
 
 TASK_STATUS_CHANNEL = "task_status_updates"
 
@@ -34,17 +34,24 @@ class TaskStatusPayload(BaseModel):
     task: str | None = None
 
 
+@cache
+def redis() -> Redis:
+    return django_rq.get_connection()
+
+
 def broadcast_task_status(
         *,
-        task_id: str,
+        task_id: str | None = None,
         status: TaskStatus = TaskStatus.RUNNING,
         message: str | None = None,
         progress: float | None = None,
         extra: dict[str, Any] | None = None
 ):
     current = get_current_job()
+    if current is None and task_id is None:
+        raise ValueError("No task_id provided and not inside a job")
     payload = TaskStatusPayload(
-        task_id=task_id,
+        task_id=task_id or current.id,
         status=status,
         updated_at=datetime.now(timezone.utc),
         message=message,
@@ -57,7 +64,7 @@ def broadcast_task_status(
     if extra:
         payload = payload.model_copy(update=extra)
 
-    redis.publish(
+    redis().publish(
         TASK_STATUS_CHANNEL,
         payload.model_dump_json(exclude_none=True)
     )
@@ -94,17 +101,16 @@ def on_job_stopped(job: Job, connection: Redis):
     )
 
 
-def default_callback_kwargs(kwargs: dict[str, Any]) -> dict[str, Any]:
-    kwargs = dict(kwargs)
-    kwargs.setdefault("on_success", Callback(on_job_success))
-    kwargs.setdefault("on_failure", Callback(on_job_failure))
-    kwargs.setdefault("on_stopped", Callback(on_job_stopped))
-    return kwargs
-
-
-def enqueue(queue: Queue, func_name: str, *args, **kwargs) -> Job:
-    kwargs = default_callback_kwargs(kwargs)
-    job = queue.enqueue(func_name, *args, **kwargs)
+def enqueue(queue: Queue, func_name: str, *args, notify: bool = True, **kwargs) -> Job:
+    if not notify:
+        return queue.enqueue(func_name, *args, **kwargs)
+    job = queue.enqueue(
+        func_name, *args,
+        on_success=Callback(on_job_success),
+        on_failure=Callback(on_job_failure),
+        on_stopped=Callback(on_job_stopped),
+        **kwargs
+    )
     broadcast_task_status(
         task_id=job.id,
         status=TaskStatus.QUEUED,

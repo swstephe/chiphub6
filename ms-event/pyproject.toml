@@ -6,7 +6,7 @@ requires-python = ">=3.14"
 dependencies = [
     "django",
     "pydantic>=2.14.4",
-    "shared[worker]",
+    "shared",
     "watchfiles",
 ]
 
@@ -17,5 +17,5 @@ shared = { path = "../shared", editable = true }
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tools.hatch.build.targets.wheel]
+[tool.hatch.build.targets.wheel]
 packages = ["ms_event"]

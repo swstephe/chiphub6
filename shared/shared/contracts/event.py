@@ -1,36 +1,35 @@
-from shared.queue import Job, Queue, redis
+from rq.job import Job
+
+from shared.contracts.base import service
 from shared.schemas.event import (
     EventCreateSchema,
     EventSearchSchema,
     EventRespondSchema,
     EventUpdateSchema,
 )
-from shared.task import enqueue
 
-MODULE = "ms_event.tasks"
-QUEUE_NAME = "event"
-q = Queue(QUEUE_NAME, connection=redis)
+call = service("event")
 
 
 def event_create(body: EventCreateSchema) -> Job:
-    return enqueue(q, f"{MODULE}.event_create", body.model_dump())
+    return call("event_create", body)
 
 
 def event_delete(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.event_delete", id)
+    return call("event_delete", id)
 
 
 def event_get(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.event_get", id)
+    return call("event_get", id)
 
 
 def event_list(search: EventSearchSchema) -> Job:
-    return enqueue(q, f"{MODULE}.event_list", search.model_dump())
+    return call("event_list", search)
 
 
 def event_respond(id: int, query: EventRespondSchema) -> Job:
-    return enqueue(q, f"{MODULE}.event_respond", id, query.model_dump())
+    return call("event_respond", id, query)
 
 
 def event_update(id: int, body: EventUpdateSchema) -> Job:
-    return enqueue(q, f"{MODULE}.event_update", id, body.model_dump())
+    return call("event_update", id, body)

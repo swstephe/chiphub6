@@ -1,13 +1,20 @@
 from ninja import NinjaAPI
 
-from api.router import router as api_router
-from contact.router import router as contact_router
-from doc.router import router as doc_router
-from event.router import router as event_router
-from message.router import router as message_router
-from todo.router import router as todo_router
+from shared.contracts.errors import TaskError
+
+from api.routers.api import router as api_router
+from api.routers.contact import router as contact_router
+from api.routers.doc import router as doc_router
+from api.routers.event import router as event_router
+from api.routers.message import router as message_router
+from api.routers.todo import router as todo_router
 
 api = NinjaAPI()
+
+@api.exception_handler(TaskError)
+def task_error(request, exc):
+    return api.create_response(request, {"detail": str(exc)}, status=exc.status)
+
 
 api.add_router("/", api_router)
 api.add_router("/contact", contact_router)

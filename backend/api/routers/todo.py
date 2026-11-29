@@ -1,6 +1,5 @@
-from ninja import Status
+from ninja import Router, Status
 
-from api.ninja import Router
 from shared.contracts import todo
 from shared.contracts.base import wait_for
 from shared.schemas.todo import (
@@ -9,7 +8,7 @@ from shared.schemas.todo import (
     TodoUpdateSchema,
 )
 
-router = Router(tags=["todo"])
+router = Router(tags=["todo"], by_alias=True)
 
 
 @router.get("/", response=list[TodoSchema])

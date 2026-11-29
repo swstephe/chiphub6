@@ -1,6 +1,5 @@
-from ninja import Query
+from ninja import Query, Router
 
-from api.ninja import Router
 from shared.contracts import contact
 from shared.contracts.base import wait_for
 from shared.schemas.contact import (
@@ -10,7 +9,7 @@ from shared.schemas.contact import (
     ContactUpdateSchema,
 )
 
-router = Router(tags=["contact"])
+router = Router(tags=["contact"], by_alias=True)
 
 
 @router.get("/", response=list[ContactSchema])

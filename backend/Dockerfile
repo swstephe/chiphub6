@@ -35,7 +35,7 @@ COPY --from=builder /app/backend /app/backend
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
-COPY backend/scripts/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY backend/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
 EXPOSE 8000

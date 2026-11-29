@@ -1,31 +1,34 @@
-from shared.queue import Job, Queue, redis
+from rq.job import Job
+
+from shared.contracts.base import service
 from shared.schemas.message import (
     MessageCreateSchema,
     MessageSearchSchema,
     MessageUpdateSchema,
 )
-from shared.task import enqueue
 
-MODULE = "ms_message.tasks"
-QUEUE_NAME = "message"
-q = Queue(QUEUE_NAME, connection=redis)
+call = service("message")
+
+
+def message_create(body: MessageCreateSchema) -> Job:
+    return call("message_create", body)
 
 
 def message_delete(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.message_delete", id)
+    return call("message_delete", id, notify=False)     # caller uses wait_for
 
 
 def message_get(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.message_get", id)
+    return call("message_get", id)
 
 
 def message_list(search: MessageSearchSchema) -> Job:
-    return enqueue(q, f"{MODULE}.message_list", search.model_dump())
+    return call("message_list", search)
 
 
 def message_send(id: int) -> Job:
-    return enqueue(q, f"{MODULE}.message_send", id)
+    return call("message_send", id)                     # reported over the websocket
 
 
 def message_update(id: int, query: MessageUpdateSchema) -> Job:
-    return enqueue(q, f"{MODULE}.message_update", id, query.model_dump())
+    return call("message_update", id, query)

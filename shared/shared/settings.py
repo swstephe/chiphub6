@@ -8,7 +8,6 @@ import environ
 THIS_DIR = Path(__file__).resolve().parent
 BASE_DIR = THIS_DIR.parent.parent
 ENV_FILE = BASE_DIR / ".env"
-IN_DOCKER = Path("/.dockerenv").exists()
 
 env = environ.Env()
 environ.Env.read_env(ENV_FILE)
@@ -21,7 +20,6 @@ TIME_ZONE = env.str("DJANGO_TIME_ZONE", "UTC")
 LANGUAGE_CODE = env.str("DJANGO_LANGUAGE_CODE", "en-us")
 USE_I18N = env.bool("USE_I18N", False)
 USE_TZ = env.bool("USE_TZ", True)
-USE_L10N = env.bool("USE_L10N", False)
 
 
 # Shared Database settings
@@ -35,7 +33,7 @@ DATABASE_URL = env.db(
 )
 
 DATABASES = {
-    "default": {**DATABASE_URL, "DISABLE_SERVER_SIDE_CURSORS": True}
+    "default": DATABASE_URL,
 }
 
 # Shared REDIS settings
@@ -53,21 +51,26 @@ RQ_QUEUE_BASE = {
     "DEFAULT_RESULT_TTL": RQ_DEFAULT_RESULT_TTL,
     "DEFAULT_TIMEOUT": RQ_DEFAULT_TIMEOUT,
 }
+
+SERVICES = ["contact", "doc", "event", "message", "todo"]
+
 RQ_QUEUES = {
-    "default": RQ_QUEUE_BASE,
-    "contact": RQ_QUEUE_BASE,
-    "doc": RQ_QUEUE_BASE,
-    "event": RQ_QUEUE_BASE,
-    "message": RQ_QUEUE_BASE,
-    "todo": RQ_QUEUE_BASE,
+    name: {
+        "URL": REDIS_URL,
+        "DEFAULT_TIMEOUT": RQ_DEFAULT_TIMEOUT,
+        "DEFAULT_RESULT_TTL": RQ_DEFAULT_RESULT_TTL,
+    }
+    for name in ["default", *SERVICES]
 }
 
-INSTALLED_APPS = [
-    "django.contrib.postgres",
-    "django_rq",
-    "shared.contact",
-    "shared.doc",
-    "shared.event",
-    "shared.message",
-    "shared.todo",
-]
+INSTALLED_APPS = ["django_rq", *(f"shared.{name}" for name in SERVICES)]
+
+STORE_ADAPTER = env.str("STORE_ADAPTER", "shared.adapters.store.seaweed.SeaweedAdapter")
+SEAWEED_BUCKET_NAME = env.str("SEAWEED_BUCKET_NAME", "chiphub")
+SEAWEED_SCHEME = env.str("SEAWEED_SCHEME", "http")
+SEAWEED_HOST = env.str("SEAWEED_HOST", "seaweedfs")
+SEAWEED_PORT = env.int("SEAWEED_PORT", 8333)
+SEAWEED_ENDPOINT = env.str("SEAWEED_ENDPOINT", f"{SEAWEED_SCHEME}://{SEAWEED_HOST}:{SEAWEED_PORT}")
+AWS_ACCESS_KEY_ID = env.str("AWS_ACCESS_KEY_ID", "any")
+AWS_SECRET_ACCESS_KEY = env.str("AWS_SECRET_ACCESS_KEY", "any")
+

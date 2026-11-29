@@ -1,6 +1,5 @@
-from ninja import Query
+from ninja import Query, Router
 
-from api.ninja import Router
 from shared.contracts import message
 from shared.contracts.base import wait_for
 from shared.schemas.message import (
@@ -10,7 +9,7 @@ from shared.schemas.message import (
     MessageUpdateSchema,
 )
 
-router = Router(tags=["message"])
+router = Router(tags=["message"], by_alias=True)
 
 
 @router.get("/", response=list[MessageSchema])
@@ -20,7 +19,7 @@ def message_list(request, search: Query[MessageSearchSchema]):
 
 @router.post("/", response=MessageSchema)
 def message_create(request, body: MessageCreateSchema):
-    return wait_for(message.message_draft(body))
+    return wait_for(message.message_create(body))
 
 
 @router.get("/{int:id}/", response=MessageSchema)

@@ -1,6 +1,5 @@
-from ninja import Query
+from ninja import Query, Router
 
-from api.ninja import Router
 from shared.contracts import doc
 from shared.contracts.base import wait_for
 from shared.schemas.doc import (
@@ -10,7 +9,7 @@ from shared.schemas.doc import (
     DocUpdateSchema,
 )
 
-router = Router(tags=["doc"])
+router = Router(tags=["doc"], by_alias=True)
 
 
 @router.get("/", response=list[DocSchema])
