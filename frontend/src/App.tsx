@@ -22,7 +22,7 @@ const tabs = [
     },
     { key: "docs", label: "Docs", icon: <DescriptionOutlinedIcon fontSize="small" />, wide: true },
     { key: "events", label: "Events", icon: <EventOutlinedIcon fontSize="small" />, wide: true },
-    { key: "messages", label: "Messages", icon: <MailOutlinedIcon fontSize="small" />, wide: true },
+    { key: "messages", label: "E-Mail", icon: <MailOutlinedIcon fontSize="small" />, wide: true },
     { key: "todos", label: "Todos", icon: <CheckBoxOutlinedIcon fontSize="small" />, wide: false },
 ] as const;
 
