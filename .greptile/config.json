@@ -1,0 +1,57 @@
+{
+  "strictness": 2,
+  "commentTypes": ["logic", "syntax", "style"],
+  "effort": "base",
+  "autoReview": ["open"],
+  "ignorePatterns": "**/uv.lock\nfrontend/package-lock.json\n**/migrations/**\nfrontend/public/**\nfrontend/src/assets/**\n*.svg\n*.png",
+  "disabledLabels": ["no-review", "skip-greptile"],
+  "instructions": "chiphub is a Python microservice example: a Django + Django Ninja + Channels backend that does no domain work, one RQ worker per service (ms-contact, ms-doc, ms-event, ms-message, ms-todo) fed by Redis queues, a `shared` package with schemas, contracts and models, and a React + TypeScript frontend. The services are deliberately trivial; review for correctness of the plumbing and for the architecture rules in rules.md. Python is linted with ruff and the frontend with oxlint and prettier, so do not comment on formatting.",
+  "rules": [
+    {
+      "id": "backend-no-worker-imports",
+      "rule": "Backend code must never import from any ms_* worker package, and routes must not query models directly. A route reaches a service only through its contract in shared/shared/contracts/.",
+      "scope": ["backend/**/*.py"],
+      "severity": "high"
+    },
+    {
+      "id": "no-cross-worker-imports",
+      "rule": "A worker package (ms_<service>) must not import another worker package. A task that needs another service calls that service's contract, as the backend does.",
+      "scope": ["ms-*/**/*.py"],
+      "severity": "high"
+    },
+    {
+      "id": "only-schemas-cross-queues",
+      "rule": "Contract arguments and task return values must be Pydantic schemas from shared/shared/schemas/ or plain values. Flag any model instance, QuerySet, request object or file handle passed to or returned from a contract or task.",
+      "scope": [
+        "shared/shared/contracts/**",
+        "ms-*/**/tasks.py",
+        "backend/api/**"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "tasks-know-nothing-about-http",
+      "rule": "Tasks may use only RQ queues and shared resources (database, object store, file system). Flag any HTTP, Django request/response, Ninja or Channels usage in worker code.",
+      "scope": ["ms-*/**/*.py"],
+      "severity": "high"
+    },
+    {
+      "id": "shared-stays-lightweight",
+      "rule": "The shared package is installed in every worker image. Flag new imports in shared/ of a worker package, of backend code, or of a heavy third-party dependency that only one service needs; that dependency belongs in that service's own pyproject.toml.",
+      "scope": ["shared/**"],
+      "severity": "medium"
+    },
+    {
+      "id": "model-change-needs-migration",
+      "rule": "A change to a models.py under shared/shared/<service>/ should come with a matching migration in that app's migrations/ folder. Flag model changes with no migration in the PR.",
+      "scope": ["shared/shared/*/models.py"],
+      "severity": "medium"
+    },
+    {
+      "id": "lockfile-in-sync",
+      "rule": "If a pyproject.toml's dependencies change, its uv.lock in the same directory should change too (uv lock). If frontend/package.json dependencies change, package-lock.json should change too.",
+      "scope": ["**/pyproject.toml", "frontend/package.json"],
+      "severity": "low"
+    }
+  ]
+}

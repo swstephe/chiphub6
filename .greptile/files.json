@@ -1,0 +1,23 @@
+{
+  "files": [
+    {
+      "path": "README.md",
+      "description": "Architecture, the five architecture rules, error mapping and the maintainer guide for adding models, tasks, routes and services"
+    },
+    {
+      "path": "shared/shared/contracts/base.py",
+      "description": "How contracts enqueue tasks by name on per-service RQ queues",
+      "scope": ["shared/**", "backend/**", "ms-*/**"]
+    },
+    {
+      "path": "shared/shared/contracts/errors.py",
+      "description": "TaskError and TaskTimeout, used to map task failures to 502/504",
+      "scope": ["backend/**", "shared/shared/contracts/**"]
+    },
+    {
+      "path": "shared/shared/schemas/base.py",
+      "description": "Base Pydantic schema all queue/API payloads derive from",
+      "scope": ["shared/**", "backend/**", "ms-*/**"]
+    }
+  ]
+}
