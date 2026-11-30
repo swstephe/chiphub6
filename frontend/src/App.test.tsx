@@ -33,7 +33,7 @@ describe("App", () => {
         const panels = [
             ["Docs", "No documents"],
             ["Events", "Pick day"],
-            ["Messages", "No messages"],
+            ["E-Mail", "No messages"],
             ["Todos", "No todos"],
         ];
         for (const [tab, content] of panels) {
