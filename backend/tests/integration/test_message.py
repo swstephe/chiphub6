@@ -19,10 +19,10 @@ def grace():
 
 
 def create(api, sender, title="Tape-out schedule", **recipients):
-    response = api.post(
+    response = api.post_form(
         "/message/",
         {"title": title, "sender": str(sender.id), **recipients},
-        file=("body.md", b"See attached schedule."),
+        ("body.md", b"See attached schedule."),
     )
     assert response.status_code == 200, response.content
     return response.json()
@@ -93,10 +93,10 @@ def test_create_stores_the_uploaded_body_at_the_returned_path(api, ada, stored_f
 
 
 def test_upload_is_removed_when_the_create_job_fails(api, stored_files):
-    response = api.post(
+    response = api.post_form(
         "/message/",
         {"title": "Tape-out schedule", "sender": "999"},
-        file=("body.md", b"See attached schedule."),
+        ("body.md", b"See attached schedule."),
     )
 
     assert response.status_code == 502
@@ -106,10 +106,10 @@ def test_upload_is_removed_when_the_create_job_fails(api, stored_files):
 def test_update_replaces_the_title_and_the_body(api, ada, stored_files):
     created = create(api, ada)
 
-    response = api.put(
+    response = api.put_form(
         f"/message/{created['id']}/",
         {"title": "Tape-out moved", "sender": created["sender"]},
-        file=("moved.md", b"New date."),
+        ("moved.md", b"New date."),
     )
 
     assert response.status_code == 200, response.content
@@ -118,6 +118,19 @@ def test_update_replaces_the_title_and_the_body(api, ada, stored_files):
     assert get_store().get_bytes(updated["path"]) == b"New date."
     # The body it replaced is gone.
     assert stored_files() == [updated["path"]]
+
+
+def test_update_without_a_file_changes_the_title_and_keeps_the_body(api, ada, stored_files):
+    created = create(api, ada)
+
+    response = api.put_form(
+        f"/message/{created['id']}/", {"title": "Tape-out moved", "sender": created["sender"]}
+    )
+
+    assert response.status_code == 200, response.content
+    assert response.json()["title"] == "Tape-out moved"
+    assert response.json()["path"] == created["path"]
+    assert stored_files() == [created["path"]]
 
 
 def test_send_runs_in_the_background_and_marks_the_message_sent(api, ada):

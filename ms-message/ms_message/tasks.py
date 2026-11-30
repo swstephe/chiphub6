@@ -93,10 +93,11 @@ def message_send(id: int) -> MessageSchema:
 
 @validate_call
 @transaction.atomic
-def message_update(id: int, body: MessageUpdateSchema, path: str) -> MessageSchema:
+def message_update(id: int, body: MessageUpdateSchema, path: str | None = None) -> MessageSchema:
     message = MessageModel.objects.get(pk=id)
     message.title = body.title
-    message.path = path
+    if path:
+        message.path = path
     message.sender_id = body.sender.id
     message.save()
     return MessageSchema.model_validate(message)

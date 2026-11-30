@@ -65,16 +65,17 @@ def stored_files():
 
 @pytest.fixture
 def api(client):
-    """JSON helper around Django's test client, rooted at /api.
+    """Helper around Django's test client, rooted at /api.
 
-    Pass file=(name, content) to send the body and an upload as multipart instead.
+    post/put send JSON. post_form/put_form send multipart, as the routes that take
+    an upload require: the JSON in a "body" field, plus file=(name, content) if given.
     """
 
-    def send(method, path, body, file):
-        if file is None:
-            return method(f"/api{path}", body, content_type="application/json")
+    def send_form(method, path, body, file):
+        fields = {"body": json.dumps(body)}
+        if file:
+            fields["file"] = SimpleUploadedFile(*file)
         # Encoded here because the test client only encodes multipart itself for POST.
-        fields = {"body": json.dumps(body), "file": SimpleUploadedFile(*file)}
         return method(
             f"/api{path}",
             encode_multipart(BOUNDARY, fields),
@@ -85,11 +86,17 @@ def api(client):
         def get(self, path, **params):
             return client.get(f"/api{path}", params)
 
-        def post(self, path, body=None, file=None):
-            return send(client.post, path, body, file)
+        def post(self, path, body=None):
+            return client.post(f"/api{path}", body, content_type="application/json")
 
-        def put(self, path, body, file=None):
-            return send(client.put, path, body, file)
+        def put(self, path, body):
+            return client.put(f"/api{path}", body, content_type="application/json")
+
+        def post_form(self, path, body, file=None):
+            return send_form(client.post, path, body, file)
+
+        def put_form(self, path, body, file=None):
+            return send_form(client.put, path, body, file)
 
         def delete(self, path):
             return client.delete(f"/api{path}")

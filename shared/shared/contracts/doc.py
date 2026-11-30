@@ -26,5 +26,5 @@ def doc_list(search: DocSearchSchema) -> Job:
     return call("doc_list", search)
 
 
-def doc_update(id: int, body: DocUpdateSchema, path: str) -> Job:
+def doc_update(id: int, body: DocUpdateSchema, path: str | None = None) -> Job:
     return call("doc_update", id, body, path)

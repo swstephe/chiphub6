@@ -31,7 +31,9 @@ def doc_get(request, id: int):
 
 
 @router.put("/{int:id}/", response=DocSchema)
-def doc_update(request, id: int, body: DocUpdateSchema, file: File[UploadedFile]):
+def doc_update(request, id: int, body: DocUpdateSchema, file: File[UploadedFile] = None):
+    if file is None:
+        return wait_for(doc.doc_update(id, body))
     old_path = wait_for(doc.doc_get(id)).path
     with stored("doc", file) as path:
         updated = wait_for(doc.doc_update(id, body, path))

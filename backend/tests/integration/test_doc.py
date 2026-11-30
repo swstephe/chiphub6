@@ -8,7 +8,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("stored_files")]
 
 
 def create(api, title="Design notes", file=("design.md", b"# Design")):
-    response = api.post("/doc/", {"title": title}, file=file)
+    response = api.post_form("/doc/", {"title": title}, file)
     assert response.status_code == 200, response.content
     return response.json()
 
@@ -32,7 +32,7 @@ def test_create_stores_the_uploaded_file_at_the_returned_path(api, stored_files)
 
 
 def test_create_without_a_file_is_rejected(api, stored_files):
-    response = api.post("/doc/", {"title": "Design notes"})
+    response = api.post_form("/doc/", {"title": "Design notes"})
 
     assert response.status_code == 422
     assert stored_files() == []
@@ -58,7 +58,7 @@ def test_list_is_ordered_by_title_and_filters_by_title(api):
 def test_update_replaces_the_title_and_the_file(api, stored_files):
     created = create(api)
 
-    response = api.put(f"/doc/{created['id']}/", {"title": "Design v2"}, file=("v2.md", b"# v2"))
+    response = api.put_form(f"/doc/{created['id']}/", {"title": "Design v2"}, ("v2.md", b"# v2"))
 
     assert response.status_code == 200, response.content
     updated = response.json()
@@ -69,8 +69,28 @@ def test_update_replaces_the_title_and_the_file(api, stored_files):
     assert stored_files() == [updated["path"]]
 
 
+def test_update_without_a_file_changes_the_title_and_keeps_the_file(api, stored_files):
+    created = create(api)
+
+    response = api.put_form(f"/doc/{created['id']}/", {"title": "Renamed"})
+
+    assert response.status_code == 200, response.content
+    assert response.json()["title"] == "Renamed"
+    assert response.json()["path"] == created["path"]
+    assert stored_files() == [created["path"]]
+    assert get_store().get_bytes(created["path"]) == b"# Design"
+
+
+def test_update_sent_as_plain_json_is_rejected(api):
+    created = create(api)
+
+    response = api.put(f"/doc/{created['id']}/", {"title": "Renamed"})
+
+    assert response.status_code == 422
+
+
 def test_update_of_a_missing_doc_stores_nothing(api, stored_files):
-    response = api.put("/doc/999/", {"title": "Design v2"}, file=("v2.md", b"# v2"))
+    response = api.put_form("/doc/999/", {"title": "Design v2"}, ("v2.md", b"# v2"))
 
     assert response.status_code == 502
     assert stored_files() == []

@@ -31,7 +31,9 @@ def message_get(request, id: int):
 
 
 @router.put("/{int:id}/", response=MessageSchema)
-def message_update(request, id: int, body: MessageUpdateSchema, file: File[UploadedFile]):
+def message_update(request, id: int, body: MessageUpdateSchema, file: File[UploadedFile] = None):
+    if file is None:
+        return wait_for(message.message_update(id, body))
     old_path = wait_for(message.message_get(id)).path
     with stored("message", file) as path:
         updated = wait_for(message.message_update(id, body, path))

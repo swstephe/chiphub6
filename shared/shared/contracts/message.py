@@ -30,5 +30,5 @@ def message_send(id: int) -> Job:
     return call("message_send", id)                     # reported over the websocket
 
 
-def message_update(id: int, body: MessageUpdateSchema, path: str) -> Job:
+def message_update(id: int, body: MessageUpdateSchema, path: str | None = None) -> Job:
     return call("message_update", id, body, path)

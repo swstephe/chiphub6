@@ -37,9 +37,10 @@ def doc_list(search: DocSearchSchema) -> list[DocSchema]:
 
 @validate_call
 @transaction.atomic
-def doc_update(id: int, body: DocUpdateSchema, path: str) -> DocSchema:
+def doc_update(id: int, body: DocUpdateSchema, path: str | None = None) -> DocSchema:
     doc = DocModel.objects.get(pk=id)
-    doc.path = path
+    if path:
+        doc.path = path
     doc_data = body.model_dump(exclude_unset=True)
     for key, value in doc_data.items():
         setattr(doc, key, value)
