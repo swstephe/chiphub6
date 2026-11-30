@@ -14,13 +14,13 @@ export interface MessageSchema {
     updatedAt: string | null;
 }
 
+/** Create takes the sender's id and the recipients' email addresses. */
 export interface MessageCreateSchema {
     title: string;
-    path: string;
-    sender: ContactSchema;
-    recipientsTo: ContactSchema[];
-    recipientsCc: ContactSchema[];
-    recipientsBcc: ContactSchema[];
+    sender: string;
+    recipientsTo: string[];
+    recipientsCc: string[];
+    recipientsBcc: string[];
 }
 
 export interface MessageSearchSchema {
@@ -31,7 +31,6 @@ export interface MessageSearchSchema {
 
 export interface MessageUpdateSchema {
     title: string;
-    path: string;
     sender: ContactSchema;
     recipientsTo: ContactSchema[];
     recipientsCc: ContactSchema[];

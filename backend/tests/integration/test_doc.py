@@ -31,6 +31,21 @@ def test_create_stores_the_uploaded_file_at_the_returned_path(api, stored_files)
     assert get_store().get_bytes(created["path"]) == b"# Design"
 
 
+def test_create_accepts_an_empty_file(api):
+    created = create(api, "Untitled", ("untitled.md", b""))
+
+    assert api.get(f"/doc/{created['id']}/content/").json() == ""
+
+
+def test_content_returns_the_stored_text(api):
+    created = create(api)
+
+    response = api.get(f"/doc/{created['id']}/content/")
+
+    assert response.status_code == 200
+    assert response.json() == "# Design"
+
+
 def test_create_without_a_file_is_rejected(api, stored_files):
     response = api.post_form("/doc/", {"title": "Design notes"})
 

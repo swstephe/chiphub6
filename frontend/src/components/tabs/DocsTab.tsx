@@ -1,163 +1,167 @@
-import { useState } from "react";
-import { useStore } from "@nanostores/react";
+import { useRef, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
+import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import {
     Box,
     Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Fab,
+    IconButton,
+    InputBase,
     List,
     ListItemButton,
     ListItemText,
-    TextField,
+    Tooltip,
+    Typography,
 } from "@mui/material";
 
 import { ConfirmDialog } from "../ConfirmDialog";
-import { EmptyState, ErrorState, LoadingState } from "../PanelState";
-import { $docCreate, $docDelete, $docs, $docUpdate } from "../../store/api/doc";
+import { MarkdownEditor } from "../MarkdownEditor";
+import { EmptyState, ErrorState, ListBody, LoadingState } from "../PanelState";
+import { SearchBox } from "../SearchBox";
+import { formatDateTime } from "../../lib/datetime";
+import { useAutosave, useContent, useList, type SaveStatus } from "../../lib/hooks";
+import { $docCreate, $docDelete, $docQuery, $docs, $docUpdate } from "../../store/api/doc";
 import type { DocSchema } from "../../store/schemas/doc";
 
-interface DocForm {
-    title: string;
-    path: string;
-}
-
-const emptyForm: DocForm = { title: "", path: "" };
+const statusLabel: Record<SaveStatus, string> = {
+    saved: "Saved",
+    unsaved: "Unsaved changes",
+    saving: "Saving…",
+    error: "Save failed",
+};
 
 export function DocsTab() {
-    const { data, loading, error } = useStore($docs);
-    const [formOpen, setFormOpen] = useState(false);
-    const [editing, setEditing] = useState<DocSchema | null>(null);
-    const [form, setForm] = useState<DocForm>(emptyForm);
-    const [saving, setSaving] = useState(false);
-    const [deleting, setDeleting] = useState<DocSchema | null>(null);
+    const { rows, error } = useList($docs);
+    const [openDoc, setOpenDoc] = useState<DocSchema | null>(null);
+    const [creating, setCreating] = useState(false);
 
-    const openCreate = () => {
-        setEditing(null);
-        setForm(emptyForm);
-        setFormOpen(true);
-    };
-
-    const openEdit = (doc: DocSchema) => {
-        setEditing(doc);
-        setForm({ title: doc.title, path: doc.path });
-        setFormOpen(true);
-    };
-
-    const closeForm = () => {
-        if (saving) return;
-        setFormOpen(false);
-    };
-
-    const save = async () => {
-        setSaving(true);
+    const create = async () => {
+        setCreating(true);
         try {
-            if (editing) {
-                await $docUpdate.mutate({ id: editing.id, body: form });
-            } else {
-                await $docCreate.mutate({ body: form });
-            }
-            setFormOpen(false);
+            setOpenDoc(await $docCreate.mutate({ body: { title: "Untitled" }, markdown: "" }));
         } finally {
-            setSaving(false);
+            setCreating(false);
         }
     };
-
-    const confirmDelete = async () => {
-        if (!deleting) return;
-        setSaving(true);
-        try {
-            await $docDelete.mutate({ id: deleting.id });
-            setDeleting(null);
-            setFormOpen(false);
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    if (loading && data === undefined) return <LoadingState />;
-    if (error && data === undefined) return <ErrorState error={error} />;
-
-    const docs = data ?? [];
 
     return (
-        <Box className="relative flex min-h-0 flex-1 flex-col">
-            {docs.length === 0 ? (
-                <EmptyState label="No documents yet" />
-            ) : (
-                <List disablePadding className="overflow-y-auto">
-                    {docs.map((doc) => (
-                        <ListItemButton key={doc.id} divider onClick={() => openEdit(doc)}>
-                            <ListItemText primary={doc.title} secondary={doc.path} />
-                        </ListItemButton>
-                    ))}
-                </List>
-            )}
-
-            <Fab
-                color="primary"
-                size="medium"
-                aria-label="Add document"
-                onClick={openCreate}
-                className="absolute bottom-4 right-4"
-            >
-                <AddIcon />
-            </Fab>
-
-            <Dialog open={formOpen} onClose={closeForm} fullWidth maxWidth="xs">
-                <DialogTitle>{editing ? "Edit document" : "New document"}</DialogTitle>
-                <DialogContent className="flex flex-col gap-3 pt-2!">
-                    <TextField
-                        label="Title"
-                        value={form.title}
-                        onChange={(e) => setForm({ ...form, title: e.target.value })}
-                        fullWidth
-                        required
-                        autoFocus
-                        margin="dense"
-                    />
-                    <TextField
-                        label="Path"
-                        value={form.path}
-                        onChange={(e) => setForm({ ...form, path: e.target.value })}
-                        fullWidth
-                        required
-                        margin="dense"
-                        helperText="SeaweedFS path (wire-up later)"
-                    />
-                </DialogContent>
-                <DialogActions className="justify-between px-3!">
-                    {editing ? (
-                        <Button color="error" onClick={() => setDeleting(editing)} disabled={saving}>
-                            Delete
-                        </Button>
-                    ) : (
-                        <span />
+        <Box className="flex min-h-0 flex-1">
+            <Box className="flex w-72 shrink-0 flex-col border-r border-slate-200">
+                <Box className="flex flex-col gap-2 border-b border-slate-200 p-2">
+                    <Button
+                        variant="contained"
+                        startIcon={<AddIcon />}
+                        onClick={create}
+                        disabled={creating}
+                    >
+                        New document
+                    </Button>
+                    <SearchBox $query={$docQuery} label="Search documents" />
+                </Box>
+                <ListBody rows={rows} error={error} empty="No documents">
+                    {(docs) => (
+                        <List disablePadding className="overflow-y-auto">
+                            {docs.map((doc) => (
+                                <ListItemButton
+                                    key={doc.id}
+                                    divider
+                                    selected={doc.id === openDoc?.id}
+                                    onClick={() => setOpenDoc(doc)}
+                                >
+                                    <ListItemText
+                                        primary={doc.title}
+                                        secondary={formatDateTime(doc.updatedAt)}
+                                        slotProps={{ primary: { noWrap: true } }}
+                                    />
+                                </ListItemButton>
+                            ))}
+                        </List>
                     )}
-                    <Box className="flex gap-1">
-                        <Button onClick={closeForm} disabled={saving}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="contained"
-                            onClick={save}
-                            disabled={saving || !form.title.trim() || !form.path.trim()}
-                        >
-                            Save
-                        </Button>
-                    </Box>
-                </DialogActions>
-            </Dialog>
+                </ListBody>
+            </Box>
+
+            {openDoc ? (
+                <DocPane key={openDoc.id} doc={openDoc} onDeleted={() => setOpenDoc(null)} />
+            ) : (
+                <EmptyState label="Select a document, or create a new one" />
+            )}
+        </Box>
+    );
+}
+
+interface DocPaneProps {
+    doc: DocSchema;
+    onDeleted: () => void;
+}
+
+function DocPane({ doc, onDeleted }: DocPaneProps) {
+    const { content, error } = useContent("doc", doc.id);
+    if (error) return <ErrorState error={error} />;
+    if (content === undefined) return <LoadingState />;
+    return <DocEditor doc={doc} content={content} onDeleted={onDeleted} />;
+}
+
+function DocEditor({ doc, content, onDeleted }: DocPaneProps & { content: string }) {
+    const [title, setTitle] = useState(doc.title);
+    const [markdown, setMarkdown] = useState(content);
+    const [confirming, setConfirming] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const deleted = useRef(false);
+
+    const status = useAutosave({ title, markdown }, async (value, saved) => {
+        if (deleted.current) return;
+        await $docUpdate.mutate({
+            id: doc.id,
+            body: { title: value.title.trim() || "Untitled" },
+            // Only upload the text when it has changed.
+            markdown: value.markdown === saved.markdown ? undefined : value.markdown,
+        });
+    });
+
+    const confirmDelete = async () => {
+        setDeleting(true);
+        try {
+            await $docDelete.mutate({ id: doc.id });
+            deleted.current = true;
+            onDeleted();
+        } finally {
+            setDeleting(false);
+        }
+    };
+
+    return (
+        <Box className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <Box className="flex items-center gap-2 border-b border-slate-200 px-4 py-2">
+                <InputBase
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Untitled"
+                    className="flex-1 text-xl! font-semibold!"
+                    slotProps={{ input: { "aria-label": "Title" } }}
+                />
+                <Typography variant="caption" color="text.secondary" role="status">
+                    {statusLabel[status]}
+                </Typography>
+                <Tooltip title="Delete document">
+                    <IconButton aria-label="Delete document" onClick={() => setConfirming(true)}>
+                        <DeleteOutlinedIcon />
+                    </IconButton>
+                </Tooltip>
+            </Box>
+
+            <Box className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <MarkdownEditor
+                    markdown={content}
+                    onChange={setMarkdown}
+                    placeholder="Start writing…"
+                />
+            </Box>
 
             <ConfirmDialog
-                open={Boolean(deleting)}
+                open={confirming}
                 title="Delete document"
-                message={`Delete ${deleting?.title ?? "this document"}?`}
-                loading={saving}
-                onCancel={() => setDeleting(null)}
+                message={`Delete ${title || "this document"}?`}
+                loading={deleting}
+                onCancel={() => setConfirming(false)}
                 onConfirm={confirmDelete}
             />
         </Box>

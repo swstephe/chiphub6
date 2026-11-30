@@ -1,14 +1,18 @@
-import { atom } from "nanostores";
+import { atom, computed } from "nanostores";
 
 import { createApiListStore, createApiMutatorStore } from "../client";
 import type {
     EventCreateSchema,
     EventSchema,
-    EventSearchSchema,
     EventUpdateSchema,
 } from "../schemas";
 
-export const $eventSearch = atom<Partial<EventSearchSchema> | undefined>();
+/** Text of the Events search box. */
+export const $eventQuery = atom("");
+
+const $eventSearch = computed($eventQuery, (text) =>
+    text ? { title: text, description: text } : undefined,
+);
 
 export const $events = createApiListStore<EventSchema>("event", $eventSearch);
 

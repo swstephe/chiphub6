@@ -48,10 +48,10 @@ def todo_update(id: int, body: TodoUpdateSchema) -> TodoSchema:
 
 @validate_call
 @transaction.atomic
-def todo_complete(id: int) -> TodoSchema:
+def todo_complete(id: int, done: bool = True) -> TodoSchema:
     item = ItemModel.objects.get(pk=id)
-    item.done = True
-    item.completed_at = timezone.now()
+    item.done = done
+    item.completed_at = timezone.now() if done else None
     item.save()
     item.refresh_from_db()
     return TodoSchema.model_validate(item)

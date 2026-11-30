@@ -9,8 +9,8 @@ from shared.contracts.base import service
 call = service("todo")
 
 
-def todo_complete(id: int) -> Job:
-    return call("todo_complete", id)
+def todo_complete(id: int, done: bool = True) -> Job:
+    return call("todo_complete", id, done)
 
 
 def todo_create(item: TodoCreateSchema) -> Job:

@@ -30,6 +30,11 @@ def message_get(request, id: int):
     return wait_for(message.message_get(id))
 
 
+@router.get("/{int:id}/content/", response=str)
+def message_content(request, id: int):
+    return get_store().get_str(wait_for(message.message_get(id)).path)
+
+
 @router.put("/{int:id}/", response=MessageSchema)
 def message_update(request, id: int, body: MessageUpdateSchema, file: File[UploadedFile] = None):
     if file is None:

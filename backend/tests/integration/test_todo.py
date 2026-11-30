@@ -52,6 +52,17 @@ def test_complete_marks_done_with_a_timestamp(api):
     assert response.json()["completedAt"] is not None
 
 
+def test_complete_can_be_undone(api):
+    created = create(api)
+    api.post(f"/todo/{created['id']}/complete/")
+
+    response = api.post(f"/todo/{created['id']}/complete/?done=false")
+
+    assert response.status_code == 200
+    assert response.json()["done"] is False
+    assert response.json()["completedAt"] is None
+
+
 def test_delete_removes_the_todo(api):
     created = create(api)
 

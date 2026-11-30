@@ -1,33 +1,38 @@
 import { useState, type FormEvent } from "react";
-import { useStore } from "@nanostores/react";
 import AddIcon from "@mui/icons-material/Add";
 import {
     Box,
     Button,
+    Checkbox,
     Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
     Fab,
     List,
+    ListItem,
     ListItemButton,
+    ListItemIcon,
     ListItemText,
     TextField,
-    Typography,
 } from "@mui/material";
 
 import { ConfirmDialog } from "../ConfirmDialog";
-import { EmptyState, ErrorState, LoadingState } from "../PanelState";
+import { ListBody } from "../PanelState";
+import { SearchBox } from "../SearchBox";
+import { useList } from "../../lib/hooks";
 import {
     $todoCreate,
     $todoDelete,
+    $todoQuery,
     $todos,
     $todoUpdate,
+    setTodoDone,
 } from "../../store/api/todo";
 import type { TodoSchema } from "../../store/schemas/todo";
 
 export function TodosTab() {
-    const { data, loading, error } = useStore($todos);
+    const { rows, error } = useList($todos);
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<TodoSchema | null>(null);
     const [item, setItem] = useState("");
@@ -78,33 +83,36 @@ export function TodosTab() {
         }
     };
 
-    if (loading && data === undefined) return <LoadingState />;
-    if (error && data === undefined) return <ErrorState error={error} />;
-
-    const todos = data ?? [];
-
     return (
         <Box className="relative flex min-h-0 flex-1 flex-col">
-            {todos.length === 0 ? (
-                <EmptyState label="No todos yet" />
-            ) : (
-                <List disablePadding className="overflow-y-auto">
-                    {todos.map((todo) => (
-                        <ListItemButton key={todo.id} divider onClick={() => openEdit(todo)}>
-                            <ListItemText
-                                primary={
-                                    <Typography
+            <Box className="border-b border-slate-200 p-2">
+                <SearchBox $query={$todoQuery} label="Search todos" />
+            </Box>
+            <ListBody rows={rows} error={error} empty="No todos">
+                {(todos) => (
+                    <List disablePadding className="overflow-y-auto">
+                        {todos.map((todo) => (
+                            <ListItem key={todo.id} divider disablePadding>
+                                <ListItemIcon className="min-w-0! pl-2">
+                                    <Checkbox
+                                        checked={todo.done}
+                                        onChange={(e) => setTodoDone(todo.id, e.target.checked)}
+                                        slotProps={{
+                                            input: { "aria-label": `Done: ${todo.item}` },
+                                        }}
+                                    />
+                                </ListItemIcon>
+                                <ListItemButton onClick={() => openEdit(todo)}>
+                                    <ListItemText
+                                        primary={todo.item}
                                         className={todo.done ? "line-through opacity-60" : undefined}
-                                    >
-                                        {todo.item}
-                                    </Typography>
-                                }
-                                secondary={todo.done ? "Done" : "Open"}
-                            />
-                        </ListItemButton>
-                    ))}
-                </List>
-            )}
+                                    />
+                                </ListItemButton>
+                            </ListItem>
+                        ))}
+                    </List>
+                )}
+            </ListBody>
 
             <Fab
                 color="primary"

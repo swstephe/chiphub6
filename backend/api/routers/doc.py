@@ -30,6 +30,11 @@ def doc_get(request, id: int):
     return wait_for(doc.doc_get(id))
 
 
+@router.get("/{int:id}/content/", response=str)
+def doc_content(request, id: int):
+    return get_store().get_str(wait_for(doc.doc_get(id)).path)
+
+
 @router.put("/{int:id}/", response=DocSchema)
 def doc_update(request, id: int, body: DocUpdateSchema, file: File[UploadedFile] = None):
     if file is None:

@@ -92,6 +92,15 @@ def test_create_stores_the_uploaded_body_at_the_returned_path(api, ada, stored_f
     assert get_store().get_bytes(message["path"]) == b"See attached schedule."
 
 
+def test_content_returns_the_stored_body(api, ada):
+    created = create(api, ada)
+
+    response = api.get(f"/message/{created['id']}/content/")
+
+    assert response.status_code == 200
+    assert response.json() == "See attached schedule."
+
+
 def test_upload_is_removed_when_the_create_job_fails(api, stored_files):
     response = api.post_form(
         "/message/",
@@ -131,6 +140,20 @@ def test_update_without_a_file_changes_the_title_and_keeps_the_body(api, ada, st
     assert response.json()["title"] == "Tape-out moved"
     assert response.json()["path"] == created["path"]
     assert stored_files() == [created["path"]]
+
+
+def test_update_replaces_the_recipients(api, ada, grace):
+    created = create(api, ada, recipientsTo=["grace@example.com"])
+    [grace_contact] = created["recipientsTo"]
+
+    response = api.put_form(
+        f"/message/{created['id']}/",
+        {"title": created["title"], "sender": created["sender"], "recipientsCc": [grace_contact]},
+    )
+
+    assert response.status_code == 200, response.content
+    assert response.json()["recipientsTo"] == []
+    assert [person["name"] for person in response.json()["recipientsCc"]] == ["Grace Hopper"]
 
 
 def test_send_runs_in_the_background_and_marks_the_message_sent(api, ada):

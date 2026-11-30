@@ -8,7 +8,6 @@ export interface DocSchema {
 
 export interface DocCreateSchema {
     title: string;
-    path: string;
 }
 
 export interface DocSearchSchema {
@@ -17,5 +16,4 @@ export interface DocSearchSchema {
 
 export interface DocUpdateSchema {
     title: string;
-    path: string;
 }

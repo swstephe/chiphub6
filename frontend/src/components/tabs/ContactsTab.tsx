@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { useStore } from "@nanostores/react";
 import AddIcon from "@mui/icons-material/Add";
 import {
     Box,
@@ -16,10 +15,13 @@ import {
 } from "@mui/material";
 
 import { ConfirmDialog } from "../ConfirmDialog";
-import { EmptyState, ErrorState, LoadingState } from "../PanelState";
+import { ListBody } from "../PanelState";
+import { SearchBox } from "../SearchBox";
+import { useList } from "../../lib/hooks";
 import {
     $contactCreate,
     $contactDelete,
+    $contactQuery,
     $contacts,
     $contactUpdate,
 } from "../../store/api/contact";
@@ -33,7 +35,7 @@ interface ContactForm {
 const emptyForm: ContactForm = { name: "", email: "" };
 
 export function ContactsTab() {
-    const { data, loading, error } = useStore($contacts);
+    const { rows, error } = useList($contacts);
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<ContactSchema | null>(null);
     const [form, setForm] = useState<ContactForm>(emptyForm);
@@ -84,31 +86,29 @@ export function ContactsTab() {
         }
     };
 
-    if (loading && data === undefined) return <LoadingState />;
-    if (error && data === undefined) return <ErrorState error={error} />;
-
-    const contacts = data ?? [];
-
     return (
         <Box className="relative flex min-h-0 flex-1 flex-col">
-            {contacts.length === 0 ? (
-                <EmptyState label="No contacts yet" />
-            ) : (
-                <List disablePadding className="overflow-y-auto">
-                    {contacts.map((contact) => (
-                        <ListItemButton
-                            key={contact.id}
-                            divider
-                            onClick={() => openEdit(contact)}
-                        >
-                            <ListItemText
-                                primary={contact.name}
-                                secondary={contact.email}
-                            />
-                        </ListItemButton>
-                    ))}
-                </List>
-            )}
+            <Box className="border-b border-slate-200 p-2">
+                <SearchBox $query={$contactQuery} label="Search contacts" />
+            </Box>
+            <ListBody rows={rows} error={error} empty="No contacts">
+                {(contacts) => (
+                    <List disablePadding className="overflow-y-auto">
+                        {contacts.map((contact) => (
+                            <ListItemButton
+                                key={contact.id}
+                                divider
+                                onClick={() => openEdit(contact)}
+                            >
+                                <ListItemText
+                                    primary={contact.name}
+                                    secondary={contact.email}
+                                />
+                            </ListItemButton>
+                        ))}
+                    </List>
+                )}
+            </ListBody>
 
             <Fab
                 color="primary"

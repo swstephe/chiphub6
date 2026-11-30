@@ -100,6 +100,16 @@ def message_update(id: int, body: MessageUpdateSchema, path: str | None = None) 
         message.path = path
     message.sender_id = body.sender.id
     message.save()
+    message.recipients.all().delete()
+    MessageRecipientModel.objects.bulk_create(
+        MessageRecipientModel(message=message, contact_id=contact.id, kind=kind)
+        for kind, contacts in (
+            (MessageRecipientModel.Kind.TO, body.recipients_to),
+            (MessageRecipientModel.Kind.CC, body.recipients_cc),
+            (MessageRecipientModel.Kind.BCC, body.recipients_bcc),
+        )
+        for contact in contacts
+    )
     return MessageSchema.model_validate(message)
 
 

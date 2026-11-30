@@ -27,8 +27,8 @@ def todo_get(request, id: int):
 
 
 @router.post("/{int:id}/complete/", response=TodoSchema)
-def todo_complete(request, id: int):
-    return wait_for(todo.todo_complete(id))
+def todo_complete(request, id: int, done: bool = True):
+    return wait_for(todo.todo_complete(id, done))
 
 
 @router.put("/{int:id}/", response=TodoSchema)

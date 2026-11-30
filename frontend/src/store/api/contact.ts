@@ -1,16 +1,23 @@
-import { atom } from "nanostores";
+import { atom, computed } from "nanostores";
 
 import { createApiListStore, createApiMutatorStore } from "../client";
 import type {
     ContactCreateSchema,
     ContactSchema,
-    ContactSearchSchema,
     ContactUpdateSchema,
 } from "../schemas";
 
-export const $contactSearch = atom<Partial<ContactSearchSchema> | undefined>();
+/** Text of the Contacts search box. */
+export const $contactQuery = atom("");
+
+const $contactSearch = computed($contactQuery, (text) =>
+    text ? { name: text, email: text } : undefined,
+);
 
 export const $contacts = createApiListStore<ContactSchema>("contact", $contactSearch);
+
+/** Every contact, whatever the search box says: for the attendee and recipient pickers. */
+export const $allContacts = createApiListStore<ContactSchema>("contact");
 
 export const $contactCreate = createApiMutatorStore<
     { body: ContactCreateSchema },
@@ -18,7 +25,7 @@ export const $contactCreate = createApiMutatorStore<
 >({
     urlParts: ["contact"],
     body: (data) => data.body,
-    invalidate: [$contacts],
+    invalidate: [$contacts, $allContacts],
 });
 
 export const $contactUpdate = createApiMutatorStore<
@@ -28,11 +35,11 @@ export const $contactUpdate = createApiMutatorStore<
     urlParts: ["contact", (data) => data.id],
     method: "PUT",
     body: (data) => data.body,
-    invalidate: [$contacts],
+    invalidate: [$contacts, $allContacts],
 });
 
 export const $contactDelete = createApiMutatorStore<{ id: number }>({
     urlParts: ["contact", (data) => data.id],
     method: "DELETE",
-    invalidate: [$contacts],
+    invalidate: [$contacts, $allContacts],
 });

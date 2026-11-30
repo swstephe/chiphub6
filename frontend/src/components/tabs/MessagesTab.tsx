@@ -1,345 +1,292 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "@nanostores/react";
-import AddIcon from "@mui/icons-material/Add";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import SendIcon from "@mui/icons-material/Send";
 import {
+    Alert,
     Box,
     Button,
-    Checkbox,
     Chip,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Fab,
-    FormControl,
-    FormControlLabel,
-    FormGroup,
-    FormLabel,
-    InputLabel,
     List,
     ListItemButton,
     ListItemText,
     MenuItem,
-    Select,
     TextField,
     Typography,
 } from "@mui/material";
 
 import { ConfirmDialog } from "../ConfirmDialog";
-import { EmptyState, ErrorState, LoadingState } from "../PanelState";
-import { $contacts } from "../../store/api/contact";
+import { ContactPicker } from "../ContactPicker";
+import { MarkdownEditor } from "../MarkdownEditor";
+import { EmptyState, ErrorState, ListBody, LoadingState } from "../PanelState";
+import { SearchBox } from "../SearchBox";
+import { formatDateTime } from "../../lib/datetime";
+import { useContent, useList } from "../../lib/hooks";
+import { $allContacts } from "../../store/api/contact";
 import {
     $messageCreate,
     $messageDelete,
+    $messageQuery,
     $messages,
     $messageUpdate,
+    sendMessage,
 } from "../../store/api/message";
 import type { ContactSchema } from "../../store/schemas/contact";
 import type { MessageSchema } from "../../store/schemas/message";
 
-interface MessageForm {
-    title: string;
-    path: string;
-    senderId: number | "";
-    toIds: number[];
-    ccIds: number[];
-}
-
-const emptyForm: MessageForm = {
-    title: "",
-    path: "",
-    senderId: "",
-    toIds: [],
-    ccIds: [],
-};
-
-function contactById(contacts: ContactSchema[], id: number) {
-    return contacts.find((c) => c.id === id);
-}
-
-function recipientLabel(contacts: ContactSchema[]) {
-    if (contacts.length === 0) return "No recipients";
-    return contacts.map((c) => c.name).join(", ");
+function names(contacts: ContactSchema[]) {
+    return contacts.map((c) => c.name).join(", ") || "nobody";
 }
 
 export function MessagesTab() {
-    const { data, loading, error } = useStore($messages);
-    const contactsState = useStore($contacts);
-    const [formOpen, setFormOpen] = useState(false);
-    const [editing, setEditing] = useState<MessageSchema | null>(null);
-    const [form, setForm] = useState<MessageForm>(emptyForm);
-    const [saving, setSaving] = useState(false);
-    const [deleting, setDeleting] = useState<MessageSchema | null>(null);
-
-    const contacts = contactsState.data ?? [];
-
-    const openCreate = () => {
-        setEditing(null);
-        setForm(emptyForm);
-        setFormOpen(true);
-    };
-
-    const openEdit = (message: MessageSchema) => {
-        setEditing(message);
-        setForm({
-            title: message.title,
-            path: message.path,
-            senderId: message.sender?.id ?? "",
-            toIds: message.recipientsTo.map((c) => c.id),
-            ccIds: message.recipientsCc.map((c) => c.id),
-        });
-        setFormOpen(true);
-    };
-
-    const closeForm = () => {
-        if (saving) return;
-        setFormOpen(false);
-    };
-
-    const toggleId = (key: "toIds" | "ccIds", id: number) => {
-        setForm((prev) => ({
-            ...prev,
-            [key]: prev[key].includes(id)
-                ? prev[key].filter((x) => x !== id)
-                : [...prev[key], id],
-        }));
-    };
-
-    const buildBody = () => {
-        const sender = contactById(contacts, Number(form.senderId));
-        if (!sender) throw new Error("Sender is required");
-        return {
-            title: form.title.trim(),
-            path: form.path.trim(),
-            sender,
-            recipientsTo: form.toIds
-                .map((id) => contactById(contacts, id))
-                .filter((c): c is ContactSchema => Boolean(c)),
-            recipientsCc: form.ccIds
-                .map((id) => contactById(contacts, id))
-                .filter((c): c is ContactSchema => Boolean(c)),
-            recipientsBcc: [] as ContactSchema[],
-        };
-    };
-
-    const save = async () => {
-        setSaving(true);
-        try {
-            const body = buildBody();
-            if (editing) {
-                await $messageUpdate.mutate({ id: editing.id, body });
-            } else {
-                await $messageCreate.mutate({ body });
-            }
-            setFormOpen(false);
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const confirmDelete = async () => {
-        if (!deleting) return;
-        setSaving(true);
-        try {
-            await $messageDelete.mutate({ id: deleting.id });
-            setDeleting(null);
-            setFormOpen(false);
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    if (loading && data === undefined) return <LoadingState />;
-    if (error && data === undefined) return <ErrorState error={error} />;
-
-    const messages = data ?? [];
+    const { rows, error } = useList($messages);
+    // "new" while composing a message that has not been saved yet.
+    const [open, setOpen] = useState<MessageSchema | "new" | null>(null);
+    const message = open === "new" ? null : open;
 
     return (
-        <Box className="relative flex min-h-0 flex-1 flex-col">
-            {messages.length === 0 ? (
-                <EmptyState label="No messages yet" />
-            ) : (
-                <List disablePadding className="overflow-y-auto">
-                    {messages.map((message) => (
-                        <ListItemButton
-                            key={message.id}
-                            divider
-                            onClick={() => openEdit(message)}
-                        >
-                            <ListItemText
-                                primary={
-                                    <Box className="flex items-center gap-2">
-                                        <span>{message.title}</span>
-                                        {message.sent && (
-                                            <Chip label="Sent" size="small" variant="outlined" />
-                                        )}
-                                    </Box>
-                                }
-                                secondary={
-                                    <Box>
-                                        <Typography variant="body2">
-                                            From {message.sender?.name ?? "—"}
-                                        </Typography>
-                                        <Typography variant="body2" color="text.secondary">
-                                            To {recipientLabel(message.recipientsTo)}
-                                        </Typography>
-                                    </Box>
-                                }
-                            />
-                        </ListItemButton>
-                    ))}
-                </List>
-            )}
-
-            <Fab
-                color="primary"
-                size="medium"
-                aria-label="Add message"
-                onClick={openCreate}
-                className="absolute bottom-4 right-4"
-            >
-                <AddIcon />
-            </Fab>
-
-            <Dialog open={formOpen} onClose={closeForm} fullWidth maxWidth="sm">
-                <DialogTitle>{editing ? "Edit message" : "New message"}</DialogTitle>
-                <DialogContent className="flex flex-col gap-3 pt-2!">
-                    <TextField
-                        label="Title"
-                        value={form.title}
-                        onChange={(e) => setForm({ ...form, title: e.target.value })}
-                        fullWidth
-                        required
-                        autoFocus
-                        margin="dense"
-                    />
-                    <TextField
-                        label="Path"
-                        value={form.path}
-                        onChange={(e) => setForm({ ...form, path: e.target.value })}
-                        fullWidth
-                        required
-                        margin="dense"
-                        helperText="Body file path (SeaweedFS later)"
-                    />
-                    <FormControl fullWidth margin="dense" required>
-                        <InputLabel id="sender-label">Sender</InputLabel>
-                        <Select
-                            labelId="sender-label"
-                            label="Sender"
-                            value={form.senderId === "" ? "" : String(form.senderId)}
-                            onChange={(e) => {
-                                const value = e.target.value;
-                                setForm({
-                                    ...form,
-                                    senderId: value === "" ? "" : Number(value),
-                                });
-                            }}
-                        >
-                            {contacts.map((contact) => (
-                                <MenuItem key={contact.id} value={String(contact.id)}>
-                                    {contact.name} ({contact.email})
-                                </MenuItem>
+        <Box className="flex min-h-0 flex-1">
+            <Box className="flex w-80 shrink-0 flex-col border-r border-slate-200">
+                <Box className="flex flex-col gap-2 border-b border-slate-200 p-2">
+                    <Button
+                        variant="contained"
+                        startIcon={<EditOutlinedIcon />}
+                        onClick={() => setOpen("new")}
+                    >
+                        Compose
+                    </Button>
+                    <SearchBox $query={$messageQuery} label="Search messages" />
+                </Box>
+                <ListBody rows={rows} error={error} empty="No messages">
+                    {(messages) => (
+                        <List disablePadding className="overflow-y-auto">
+                            {messages.map((row) => (
+                                <ListItemButton
+                                    key={row.id}
+                                    divider
+                                    selected={row.id === message?.id}
+                                    onClick={() => setOpen(row)}
+                                >
+                                    <ListItemText
+                                        primary={row.title}
+                                        secondary={`${row.sender.name} to ${names(row.recipientsTo)}`}
+                                        slotProps={{
+                                            primary: { noWrap: true },
+                                            secondary: { noWrap: true },
+                                        }}
+                                    />
+                                    <Chip
+                                        label={row.sent ? "Sent" : "Draft"}
+                                        size="small"
+                                        variant="outlined"
+                                        color={row.sent ? "success" : "default"}
+                                    />
+                                </ListItemButton>
                             ))}
-                        </Select>
-                    </FormControl>
-
-                    <RecipientPicker
-                        label="To"
-                        contacts={contacts}
-                        selected={form.toIds}
-                        onToggle={(id) => toggleId("toIds", id)}
-                    />
-                    <RecipientPicker
-                        label="Cc"
-                        contacts={contacts}
-                        selected={form.ccIds}
-                        onToggle={(id) => toggleId("ccIds", id)}
-                    />
-                </DialogContent>
-                <DialogActions className="justify-between px-3!">
-                    {editing ? (
-                        <Button color="error" onClick={() => setDeleting(editing)} disabled={saving}>
-                            Delete
-                        </Button>
-                    ) : (
-                        <span />
+                        </List>
                     )}
-                    <Box className="flex gap-1">
-                        <Button onClick={closeForm} disabled={saving}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="contained"
-                            onClick={save}
-                            disabled={
-                                saving ||
-                                !form.title.trim() ||
-                                !form.path.trim() ||
-                                form.senderId === "" ||
-                                form.toIds.length === 0
-                            }
-                        >
-                            Save
-                        </Button>
-                    </Box>
-                </DialogActions>
-            </Dialog>
+                </ListBody>
+            </Box>
 
-            <ConfirmDialog
-                open={Boolean(deleting)}
-                title="Delete message"
-                message={`Delete ${deleting?.title ?? "this message"}?`}
-                loading={saving}
-                onCancel={() => setDeleting(null)}
-                onConfirm={confirmDelete}
-            />
+            {open === "new" ? (
+                <MessageForm
+                    key="new"
+                    content=""
+                    onSaved={setOpen}
+                    onDeleted={() => setOpen(null)}
+                />
+            ) : message ? (
+                <MessagePane
+                    key={message.id}
+                    message={message}
+                    onSaved={setOpen}
+                    onDeleted={() => setOpen(null)}
+                />
+            ) : (
+                <EmptyState label="Select a message, or compose a new one" />
+            )}
         </Box>
     );
 }
 
-function RecipientPicker({
-    label,
-    contacts,
-    selected,
-    onToggle,
-}: {
-    label: string;
-    contacts: ContactSchema[];
-    selected: number[];
-    onToggle: (id: number) => void;
-}) {
+interface MessagePaneProps {
+    message: MessageSchema;
+    onSaved: (message: MessageSchema) => void;
+    onDeleted: () => void;
+}
+
+function MessagePane(props: MessagePaneProps) {
+    const { content, error } = useContent("message", props.message.id);
+    if (error) return <ErrorState error={error} />;
+    if (content === undefined) return <LoadingState />;
+    return <MessageForm {...props} content={content} />;
+}
+
+/** Compose form. Without `message` it creates a draft; a sent message is read-only. */
+function MessageForm({
+    message,
+    content,
+    onSaved,
+    onDeleted,
+}: Partial<MessagePaneProps> &
+    Pick<MessagePaneProps, "onSaved" | "onDeleted"> & { content: string }) {
+    const contacts = useStore($allContacts).data ?? [];
+    const [title, setTitle] = useState(message?.title ?? "");
+    const [senderId, setSenderId] = useState<number | "">(message?.sender.id ?? "");
+    const [to, setTo] = useState(message?.recipientsTo ?? []);
+    const [cc, setCc] = useState(message?.recipientsCc ?? []);
+    const [markdown, setMarkdown] = useState(content);
+    const savedMarkdown = useRef(content);
+    const [busy, setBusy] = useState(false);
+    const [failure, setFailure] = useState<string | null>(null);
+    const [confirming, setConfirming] = useState(false);
+
+    const sent = message?.sent ?? false;
+    const sender = contacts.find((c) => c.id === senderId);
+    const complete = Boolean(title.trim() && sender && to.length > 0);
+    // A contact can be on a message once, so To and Cc exclude each other.
+    const without = (taken: ContactSchema[]) =>
+        contacts.filter((c) => !taken.some((t) => t.id === c.id));
+
+    const run = async (action: () => Promise<void>) => {
+        setBusy(true);
+        setFailure(null);
+        try {
+            await action();
+        } catch (error) {
+            setFailure(error instanceof Error ? error.message : "Something went wrong");
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const save = async () => {
+        if (!sender) throw new Error("Choose a sender");
+        const saved = message
+            ? await $messageUpdate.mutate({
+                  id: message.id,
+                  body: {
+                      title: title.trim(),
+                      sender,
+                      recipientsTo: to,
+                      recipientsCc: cc,
+                      recipientsBcc: message.recipientsBcc,
+                  },
+                  // Only upload the body when it has changed.
+                  markdown: markdown === savedMarkdown.current ? undefined : markdown,
+              })
+            : await $messageCreate.mutate({
+                  body: {
+                      title: title.trim(),
+                      sender: String(sender.id),
+                      recipientsTo: to.map((c) => c.email),
+                      recipientsCc: cc.map((c) => c.email),
+                      recipientsBcc: [],
+                  },
+                  markdown,
+              });
+        savedMarkdown.current = markdown;
+        return saved;
+    };
+
+    const saveDraft = () => run(async () => onSaved(await save()));
+
+    const send = () =>
+        run(async () => {
+            const saved = await save();
+            onSaved(await sendMessage(saved.id));
+        });
+
+    const confirmDelete = () =>
+        run(async () => {
+            if (message) await $messageDelete.mutate({ id: message.id });
+            onDeleted();
+        });
+
     return (
-        <FormControl component="fieldset" margin="dense">
-            <FormLabel component="legend">{label}</FormLabel>
-            {contacts.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" className="mt-1">
-                    Add contacts first.
-                </Typography>
-            ) : (
-                <FormGroup>
+        <Box className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <Box className="flex flex-col gap-3 border-b border-slate-200 p-4">
+                {failure && <Alert severity="error">{failure}</Alert>}
+                {sent && (
+                    <Typography variant="body2" color="text.secondary">
+                        Sent {formatDateTime(message?.sentAt)}
+                    </Typography>
+                )}
+                <TextField
+                    select
+                    size="small"
+                    label="From"
+                    disabled={sent}
+                    value={sender ? String(sender.id) : ""}
+                    onChange={(e) => setSenderId(Number(e.target.value))}
+                >
                     {contacts.map((contact) => (
-                        <FormControlLabel
-                            key={contact.id}
-                            control={
-                                <Checkbox
-                                    size="small"
-                                    checked={selected.includes(contact.id)}
-                                    onChange={() => onToggle(contact.id)}
-                                />
-                            }
-                            label={
-                                <Box>
-                                    <Typography variant="body2">{contact.name}</Typography>
-                                    <Typography variant="caption" color="text.secondary">
-                                        {contact.email}
-                                    </Typography>
-                                </Box>
-                            }
-                        />
+                        <MenuItem key={contact.id} value={String(contact.id)}>
+                            {contact.name} &lt;{contact.email}&gt;
+                        </MenuItem>
                     ))}
-                </FormGroup>
-            )}
-        </FormControl>
+                </TextField>
+                <ContactPicker
+                    label="To"
+                    contacts={without(cc)}
+                    value={to}
+                    onChange={setTo}
+                    disabled={sent}
+                />
+                <ContactPicker
+                    label="Cc"
+                    contacts={without(to)}
+                    value={cc}
+                    onChange={setCc}
+                    disabled={sent}
+                />
+                <TextField
+                    size="small"
+                    label="Subject"
+                    disabled={sent}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                />
+            </Box>
+
+            <Box className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <MarkdownEditor
+                    markdown={content}
+                    onChange={setMarkdown}
+                    readOnly={sent}
+                    placeholder="Write your message…"
+                />
+            </Box>
+
+            <Box className="flex justify-between border-t border-slate-200 p-2">
+                <Button color="error" disabled={busy} onClick={() => setConfirming(true)}>
+                    {message ? "Delete" : "Discard"}
+                </Button>
+                {!sent && (
+                    <Box className="flex gap-1">
+                        <Button disabled={busy || !complete} onClick={saveDraft}>
+                            Save draft
+                        </Button>
+                        <Button
+                            variant="contained"
+                            endIcon={<SendIcon />}
+                            disabled={busy || !complete}
+                            onClick={send}
+                        >
+                            Send
+                        </Button>
+                    </Box>
+                )}
+            </Box>
+
+            <ConfirmDialog
+                open={confirming}
+                title={message ? "Delete message" : "Discard draft"}
+                message={`Delete ${title || "this message"}?`}
+                loading={busy}
+                onCancel={() => setConfirming(false)}
+                onConfirm={confirmDelete}
+            />
+        </Box>
     );
 }

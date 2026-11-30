@@ -67,7 +67,20 @@ function resolveUrlParts<Data>(parts: UrlPart<Data>[], data: Data): string {
     return joinUrlParts(parts.map((part) => resolveUrlPart(part, data)));
 }
 
-async function apiFetch<T>({ url, method = "GET", body }: ApiRequest): Promise<T> {
+/**
+ * Multipart body for the doc and message routes: the JSON goes in a "body"
+ * field and the markdown, when given, is uploaded as the "file" field.
+ */
+export function markdownForm(body: unknown, markdown?: string): FormData {
+    const form = new FormData();
+    form.append("body", JSON.stringify(body));
+    if (markdown !== undefined) {
+        form.append("file", new Blob([markdown], { type: "text/markdown" }), "content.md");
+    }
+    return form;
+}
+
+export async function apiFetch<T>({ url, method = "GET", body }: ApiRequest): Promise<T> {
     const csrf = $csrfToken.get();
     const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
     const response = await fetch(`${getConfig().api_url}/api${url}`, {

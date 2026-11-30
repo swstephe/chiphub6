@@ -22,11 +22,11 @@ import { MessagesTab } from "./components/tabs/MessagesTab";
 import { TodosTab } from "./components/tabs/TodosTab";
 
 const tabs = [
-    { key: "contacts", label: "Contacts", icon: <ContactsOutlinedIcon fontSize="small" /> },
-    { key: "docs", label: "Docs", icon: <DescriptionOutlinedIcon fontSize="small" /> },
-    { key: "events", label: "Events", icon: <EventOutlinedIcon fontSize="small" /> },
-    { key: "messages", label: "Messages", icon: <MailOutlinedIcon fontSize="small" /> },
-    { key: "todos", label: "Todos", icon: <CheckBoxOutlinedIcon fontSize="small" /> },
+    { key: "contacts", label: "Contacts", icon: <ContactsOutlinedIcon fontSize="small" />, wide: false },
+    { key: "docs", label: "Docs", icon: <DescriptionOutlinedIcon fontSize="small" />, wide: true },
+    { key: "events", label: "Events", icon: <EventOutlinedIcon fontSize="small" />, wide: true },
+    { key: "messages", label: "Messages", icon: <MailOutlinedIcon fontSize="small" />, wide: true },
+    { key: "todos", label: "Todos", icon: <CheckBoxOutlinedIcon fontSize="small" />, wide: false },
 ] as const;
 
 type TabKey = (typeof tabs)[number]["key"];
@@ -45,6 +45,8 @@ function App() {
     const handleChange = (_: SyntheticEvent, value: TabKey) => {
         setTab(value);
     };
+
+    const wide = tabs.find((t) => t.key === tab)?.wide;
 
     return (
         <>
@@ -79,7 +81,7 @@ function App() {
 
                 <Box
                     component="main"
-                    className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col bg-white shadow-sm"
+                    className={`mx-auto flex min-h-0 w-full flex-1 flex-col bg-white shadow-sm ${wide ? "max-w-6xl" : "max-w-lg"}`}
                 >
                     {panels[tab]}
                 </Box>

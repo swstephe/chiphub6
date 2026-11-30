@@ -1,34 +1,34 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useStore } from "@nanostores/react";
-import AddIcon from "@mui/icons-material/Add";
+import FullCalendar from "@fullcalendar/react";
+import dayGridPlugin from "@fullcalendar/react/daygrid";
+import interactionPlugin from "@fullcalendar/react/interaction";
+import themePlugin from "@fullcalendar/react/themes/monarch";
+import "@fullcalendar/react/skeleton.css";
+import "@fullcalendar/react/themes/monarch/theme.css";
+import "@fullcalendar/react/themes/monarch/palettes/blue.css";
 import {
     Alert,
     Box,
     Button,
-    Checkbox,
     Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
-    Fab,
-    FormControl,
-    FormControlLabel,
-    FormGroup,
-    FormLabel,
-    List,
-    ListItemButton,
-    ListItemText,
     TextField,
-    Typography,
 } from "@mui/material";
 
 import { ConfirmDialog } from "../ConfirmDialog";
-import { EmptyState, ErrorState, LoadingState } from "../PanelState";
-import { formatDateTime, fromDateTimeLocal, toDateTimeLocal } from "../../lib/datetime";
-import { $contacts } from "../../store/api/contact";
+import { ContactPicker } from "../ContactPicker";
+import { ErrorState } from "../PanelState";
+import { SearchBox } from "../SearchBox";
+import { fromDateTimeLocal, toDateTimeLocal } from "../../lib/datetime";
+import { useList } from "../../lib/hooks";
+import { $allContacts } from "../../store/api/contact";
 import {
     $eventCreate,
     $eventDelete,
+    $eventQuery,
     $events,
     $eventUpdate,
 } from "../../store/api/event";
@@ -42,19 +42,24 @@ interface EventForm {
     attendees: string[];
 }
 
-function createEmptyForm(): EventForm {
+/** A blank one-hour event at 9:00 on the given day. */
+function createEmptyForm(day = new Date()): EventForm {
+    const at = (hour: number) =>
+        toDateTimeLocal(
+            new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour).toISOString(),
+        );
     return {
         title: "",
         description: "",
-        start: "",
-        end: "",
+        start: at(9),
+        end: at(10),
         attendees: [],
     };
 }
 
 export function EventsTab() {
-    const { data, loading, error } = useStore($events);
-    const contactsState = useStore($contacts);
+    const { rows, error } = useList($events);
+    const contactsState = useStore($allContacts);
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<EventSchema | null>(null);
     const [form, setForm] = useState<EventForm>(createEmptyForm);
@@ -64,14 +69,6 @@ export function EventsTab() {
 
     const contacts = contactsState.data ?? [];
 
-    const sorted = useMemo(
-        () =>
-            [...(data ?? [])].sort(
-                (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime(),
-            ),
-        [data],
-    );
-
     const setField =
         (key: keyof Omit<EventForm, "attendees">) =>
         (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -80,9 +77,9 @@ export function EventsTab() {
             setFormError(null);
         };
 
-    const openCreate = () => {
+    const openCreate = (day: Date) => {
         setEditing(null);
-        setForm(createEmptyForm());
+        setForm(createEmptyForm(day));
         setFormError(null);
         setSaving(false);
         setFormOpen(true);
@@ -105,15 +102,6 @@ export function EventsTab() {
     const closeForm = () => {
         if (saving) return;
         setFormOpen(false);
-    };
-
-    const toggleAttendee = (email: string) => {
-        setForm((prev) => ({
-            ...prev,
-            attendees: prev.attendees.includes(email)
-                ? prev.attendees.filter((e) => e !== email)
-                : [...prev.attendees, email],
-        }));
     };
 
     const save = async (event?: FormEvent) => {
@@ -159,50 +147,32 @@ export function EventsTab() {
         }
     };
 
-    if (loading && data === undefined) return <LoadingState />;
-    if (error && data === undefined) return <ErrorState error={error} />;
+    if (error && rows === undefined) return <ErrorState error={error} />;
 
     return (
-        <Box className="relative flex min-h-0 flex-1 flex-col">
-            {sorted.length === 0 ? (
-                <EmptyState label="No events yet" />
-            ) : (
-                <List disablePadding className="overflow-y-auto">
-                    {sorted.map((event) => (
-                        <ListItemButton
-                            key={event.id}
-                            divider
-                            onClick={() => openEdit(event)}
-                        >
-                            <ListItemText
-                                primary={event.title}
-                                secondary={
-                                    <Box>
-                                        <Typography variant="body2">
-                                            {formatDateTime(event.start)} – {formatDateTime(event.end)}
-                                        </Typography>
-                                        {event.attendees.length > 0 && (
-                                            <Typography variant="body2" color="text.secondary">
-                                                {event.attendees.map((a) => a.name).join(", ")}
-                                            </Typography>
-                                        )}
-                                    </Box>
-                                }
-                            />
-                        </ListItemButton>
-                    ))}
-                </List>
-            )}
-
-            <Fab
-                color="primary"
-                size="medium"
-                aria-label="Add event"
-                onClick={openCreate}
-                className="absolute bottom-4 right-4"
-            >
-                <AddIcon />
-            </Fab>
+        <Box className="flex min-h-0 flex-1 flex-col">
+            <Box className="border-b border-slate-200 p-2">
+                <SearchBox $query={$eventQuery} label="Search events" />
+            </Box>
+            <Box className="min-h-0 flex-1 p-2">
+                <FullCalendar
+                    plugins={[dayGridPlugin, interactionPlugin, themePlugin]}
+                    initialView="dayGridMonth"
+                    headerToolbar={{ start: "title", end: "today prev,next" }}
+                    height="100%"
+                    events={(rows ?? []).map((event) => ({
+                        id: String(event.id),
+                        title: event.title,
+                        start: event.start,
+                        end: event.end,
+                    }))}
+                    dateClick={(info) => openCreate(info.date)}
+                    eventClick={(info) => {
+                        const event = rows?.find((row) => String(row.id) === info.event.id);
+                        if (event) openEdit(event);
+                    }}
+                />
+            </Box>
 
             <Dialog open={formOpen} onClose={closeForm} fullWidth maxWidth="sm">
                 <form onSubmit={save}>
@@ -251,37 +221,17 @@ export function EventsTab() {
                             margin="dense"
                             slotProps={{ inputLabel: { shrink: true } }}
                         />
-                        <FormControl component="fieldset" margin="dense">
-                            <FormLabel component="legend">Attendees</FormLabel>
-                            {contacts.length === 0 ? (
-                                <Typography variant="body2" color="text.secondary" className="mt-1">
-                                    Add contacts first to invite attendees.
-                                </Typography>
-                            ) : (
-                                <FormGroup>
-                                    {contacts.map((contact) => (
-                                        <FormControlLabel
-                                            key={contact.id}
-                                            control={
-                                                <Checkbox
-                                                    size="small"
-                                                    checked={form.attendees.includes(contact.email)}
-                                                    onChange={() => toggleAttendee(contact.email)}
-                                                />
-                                            }
-                                            label={
-                                                <Box>
-                                                    <Typography variant="body2">{contact.name}</Typography>
-                                                    <Typography variant="caption" color="text.secondary">
-                                                        {contact.email}
-                                                    </Typography>
-                                                </Box>
-                                            }
-                                        />
-                                    ))}
-                                </FormGroup>
-                            )}
-                        </FormControl>
+                        <ContactPicker
+                            label="Attendees"
+                            contacts={contacts}
+                            value={contacts.filter((c) => form.attendees.includes(c.email))}
+                            onChange={(selected) =>
+                                setForm((prev) => ({
+                                    ...prev,
+                                    attendees: selected.map((c) => c.email),
+                                }))
+                            }
+                        />
                     </DialogContent>
                     <DialogActions className="justify-between px-3!">
                         {editing ? (
