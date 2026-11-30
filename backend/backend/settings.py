@@ -9,10 +9,12 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
+
 from pathlib import Path
 
-from shared.settings import *  # noqa: F403
-from shared.settings import INSTALLED_APPS as SHARED_APPS, env
+from shared.settings import *
+from shared.settings import INSTALLED_APPS as SHARED_APPS
+from shared.settings import env
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent

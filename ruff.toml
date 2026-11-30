@@ -1,0 +1,12 @@
+# Shared by backend/, shared/ and every ms-*/ project: Ruff uses the nearest
+# config, and none of their pyproject.toml files has a [tool.ruff] section.
+line-length = 100
+target-version = "py314"
+extend-exclude = ["**/migrations/**"]
+
+[lint]
+# Ruff's default rules, plus import sorting, pyupgrade and bugbear.
+extend-select = ["I", "UP", "B"]
+
+[lint.isort]
+known-first-party = ["shared", "backend", "api", "ms_contact", "ms_doc", "ms_event", "ms_message", "ms_todo"]

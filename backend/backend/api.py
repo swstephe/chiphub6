@@ -2,16 +2,16 @@
 
 from ninja import NinjaAPI
 
-from shared.contracts.errors import TaskError
-
 from api.routers.api import router as api_router
 from api.routers.contact import router as contact_router
 from api.routers.doc import router as doc_router
 from api.routers.event import router as event_router
 from api.routers.message import router as message_router
 from api.routers.todo import router as todo_router
+from shared.contracts.errors import TaskError
 
 api = NinjaAPI()
+
 
 @api.exception_handler(TaskError)
 def task_error(request, exc):

@@ -6,14 +6,9 @@ Callers do not import this module: they go through ``shared.contracts.todo``.
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-
 from pydantic import validate_call
 
-from shared.schemas.todo import (
-    TodoCreateSchema,
-    TodoSchema,
-    TodoUpdateSchema
-)
+from shared.schemas.todo import TodoCreateSchema, TodoSchema, TodoUpdateSchema
 from shared.todo.models import ItemModel
 
 

@@ -105,7 +105,9 @@ export function TodosTab() {
                                 <ListItemButton onClick={() => openEdit(todo)}>
                                     <ListItemText
                                         primary={todo.item}
-                                        className={todo.done ? "line-through opacity-60" : undefined}
+                                        className={
+                                            todo.done ? "line-through opacity-60" : undefined
+                                        }
                                     />
                                 </ListItemButton>
                             </ListItem>
@@ -157,7 +159,11 @@ export function TodosTab() {
                             <Button type="button" onClick={closeForm} disabled={saving}>
                                 Cancel
                             </Button>
-                            <Button type="submit" variant="contained" disabled={saving || !item.trim()}>
+                            <Button
+                                type="submit"
+                                variant="contained"
+                                disabled={saving || !item.trim()}
+                            >
                                 Save
                             </Button>
                         </Box>

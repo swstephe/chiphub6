@@ -70,7 +70,9 @@ def test_timeout_is_passed_to_rq():
     job = SimpleNamespace(
         id="job-1",
         func_name="f",
-        latest_result=lambda timeout: seen.update(timeout=timeout) or result(Result.Type.SUCCESSFUL),
+        latest_result=lambda timeout: (
+            seen.update(timeout=timeout) or result(Result.Type.SUCCESSFUL)
+        ),
     )
 
     wait_for(job, timeout=7)

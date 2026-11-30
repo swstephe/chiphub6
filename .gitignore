@@ -17,6 +17,7 @@ postgres-data
 *__pycache__*
 *.py[ocd]
 .pytest_cache
+.ruff_cache
 staticfiles
 .venv
 venv

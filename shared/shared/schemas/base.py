@@ -24,4 +24,3 @@ class Contract(BaseModel):
     def expand_related(cls, value):
         """Turn a Django related manager (e.g. ``event.attendees``) into the list of its rows."""
         return list(value.all()) if isinstance(value, Manager) else value
-

@@ -3,7 +3,6 @@
 import asyncio
 import json
 
-import pytest
 from channels.testing import WebsocketCommunicator
 
 from shared.task import TASK_STATUS_CHANNEL, TaskStatus, broadcast_task_status

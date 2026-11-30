@@ -1,7 +1,7 @@
 """Schemas of the event service."""
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field
 
@@ -9,7 +9,7 @@ from shared.schemas.base import Contract
 from shared.schemas.contact import ContactSchema
 
 
-class EventStatus(str, Enum):
+class EventStatus(StrEnum):
     """An attendee's reply to an event."""
 
     ACCEPTED = "accepted"

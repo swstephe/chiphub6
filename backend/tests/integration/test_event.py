@@ -1,6 +1,6 @@
 """The event API end to end."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -12,7 +12,7 @@ pytestmark = pytest.mark.django_db
 
 def at(day: int) -> datetime:
     """5 pm UTC on the given day of December 2026."""
-    return datetime(2026, 12, day, 17, 0, tzinfo=timezone.utc)
+    return datetime(2026, 12, day, 17, 0, tzinfo=UTC)
 
 
 @pytest.fixture

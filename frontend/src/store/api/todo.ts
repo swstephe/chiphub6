@@ -10,10 +10,7 @@ const $todoSearch = computed($todoQuery, (text) => (text ? { search: text } : un
 
 export const $todos = createApiListStore<TodoSchema>("todo", $todoSearch);
 
-export const $todoCreate = createApiMutatorStore<
-    { body: TodoCreateSchema },
-    TodoSchema
->({
+export const $todoCreate = createApiMutatorStore<{ body: TodoCreateSchema }, TodoSchema>({
     urlParts: ["todo"],
     body: (data) => data.body,
     invalidate: [$todos],

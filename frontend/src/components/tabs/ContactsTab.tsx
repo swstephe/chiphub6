@@ -100,10 +100,7 @@ export function ContactsTab() {
                                 divider
                                 onClick={() => openEdit(contact)}
                             >
-                                <ListItemText
-                                    primary={contact.name}
-                                    secondary={contact.email}
-                                />
+                                <ListItemText primary={contact.name} secondary={contact.email} />
                             </ListItemButton>
                         ))}
                     </List>

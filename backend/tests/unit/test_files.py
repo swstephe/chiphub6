@@ -23,16 +23,14 @@ def test_upload_is_stored_under_its_own_name_in_the_folder(stored_files):
 
 
 def test_upload_is_removed_when_the_job_fails(stored_files):
-    with pytest.raises(TaskError):
-        with stored("doc", upload()):
-            raise TaskError("worker crashed")
+    with pytest.raises(TaskError), stored("doc", upload()):
+        raise TaskError("worker crashed")
 
     assert stored_files() == []
 
 
 def test_upload_is_kept_when_the_job_is_still_running(stored_files):
-    with pytest.raises(TaskTimeout):
-        with stored("doc", upload()) as path:
-            raise TaskTimeout("still running")
+    with pytest.raises(TaskTimeout), stored("doc", upload()) as path:
+        raise TaskTimeout("still running")
 
     assert stored_files() == [path]

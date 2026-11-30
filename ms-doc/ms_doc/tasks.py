@@ -38,8 +38,7 @@ def doc_list(search: DocSearchSchema) -> list[DocSchema]:
     if search.title:
         query |= Q(title__icontains=search.title)
     return [
-        DocSchema.model_validate(row)
-        for row in DocModel.objects.filter(query).order_by("title")
+        DocSchema.model_validate(row) for row in DocModel.objects.filter(query).order_by("title")
     ]
 
 

@@ -1,8 +1,7 @@
 """How callers reach a service: enqueue its tasks by name and, if needed, wait for the result."""
 
-from rq.job import Job
-
 import django_rq
+from rq.job import Job
 
 from shared.contracts.errors import TaskError, TaskTimeout
 from shared.task import enqueue

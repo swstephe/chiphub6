@@ -1,12 +1,11 @@
 """Object store adapter for SeaweedFS, through its S3-compatible API."""
 
-from io import BytesIO
 import os
+from io import BytesIO
 
 import boto3
 from botocore.client import Config
 from botocore.exceptions import ClientError
-
 from django.conf import settings
 
 from shared.interfaces import Store
@@ -18,6 +17,7 @@ s3_client = boto3.client(
     aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
     config=Config(signature_version="s3v4"),
 )
+
 
 def ensure_bucket():
     """Create the configured bucket if it does not exist yet."""
@@ -62,7 +62,7 @@ class SeaweedAdapter(Store):
             Prefix=path,
         )
         if "Contents" in response:
-            return list(os.path.basename(str(obj["Key"])) for obj in response["Contents"])
+            return [os.path.basename(str(obj["Key"])) for obj in response["Contents"]]
         raise FileNotFoundError(f"Path {path} not found")
 
     def put(self, local_path: str, path: str):

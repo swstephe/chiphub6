@@ -191,7 +191,10 @@ process ([`backend/tests/settings.py`](backend/tests/settings.py),
 - [`backend/tests/integration/`](backend/tests/integration/): a request through the route, the
   contract and the real task.
 
-Frontend checks: `cd frontend && npm ci && npm run lint && npm run build`.
+Frontend checks: `cd frontend && npm ci && npm run lint && npm run format:check && npm test && npm run build`.
+
+Python lint and format: `uv run ruff check` and `uv run ruff format` inside any of the Python
+projects. Ruff is a dev dependency of every project and reads the shared [`ruff.toml`](ruff.toml).
 
 ## Maintainer guide
 
@@ -241,6 +244,7 @@ the object store.
    ```python
    from shared.dependencies import get_store
 
+
    def doc_word_count(id: int) -> int:
        """Count the words in a doc's file."""
        doc = DocModel.objects.get(pk=id)
@@ -269,6 +273,7 @@ Conventions for tasks:
 
   ```python
   from shared.task import broadcast_task_status
+
 
   def doc_word_counts() -> dict[str, int]:
       """Count the words in every doc's file, reporting progress."""

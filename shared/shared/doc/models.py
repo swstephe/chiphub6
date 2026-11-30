@@ -8,7 +8,6 @@ from django.db.models import (
 )
 
 
-
 class DocModel(Model):
     """A document: a title and the object-store path of its file."""
 

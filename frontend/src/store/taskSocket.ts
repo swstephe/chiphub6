@@ -5,8 +5,7 @@ let socket: WebSocket | null = null;
 export function connectTaskSocket(url: string) {
     if (
         socket &&
-        (socket.readyState === WebSocket.OPEN ||
-            socket.readyState === WebSocket.CONNECTING)
+        (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
     ) {
         return;
     }

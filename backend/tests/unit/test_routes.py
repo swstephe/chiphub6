@@ -4,7 +4,8 @@ These tests never run a task: the contract function is swapped for one that
 returns a canned job, so they cover what the backend itself does with the
 request and with each kind of worker outcome.
 """
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -17,7 +18,7 @@ ADA = ContactSchema(
     id=1,
     name="Ada Lovelace",
     email="ada@example.com",
-    created_at=datetime(2026, 11, 29, tzinfo=timezone.utc),
+    created_at=datetime(2026, 11, 29, tzinfo=UTC),
 )
 
 

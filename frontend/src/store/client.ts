@@ -8,9 +8,7 @@ import { getConfig } from "../config";
 export type UrlPartValue = string | number;
 
 export type UrlPart<Data = never> =
-    | UrlPartValue
-    | ReadableAtom<UrlPartValue | undefined | null>
-    | ((data: Data) => UrlPartValue);
+    UrlPartValue | ReadableAtom<UrlPartValue | undefined | null> | ((data: Data) => UrlPartValue);
 
 export interface ApiRequest {
     url: string;
@@ -122,9 +120,7 @@ export function createApiListStore<T>(
         return createApiFetcherStore<T[]>([resource]);
     }
 
-    const $searchKey = computed($search, (search) =>
-        search ? toSearchParams(search) : "",
-    );
+    const $searchKey = computed($search, (search) => (search ? toSearchParams(search) : ""));
 
     return createApiFetcherStore<T[]>([resource, $searchKey], {
         fetcher: (res, query) => {
@@ -158,10 +154,7 @@ export const createApiMutatorStore = <Data = void, Result = unknown>({
             for (const store of invalidates) {
                 if (!store.key) continue;
                 if (method === "POST" && result != null) {
-                    const [updateCache, current] = getCacheUpdater<unknown[]>(
-                        store.key,
-                        true,
-                    );
+                    const [updateCache, current] = getCacheUpdater<unknown[]>(store.key, true);
                     if (Array.isArray(current)) {
                         updateCache([...current, result]);
                         continue;
@@ -169,10 +162,7 @@ export const createApiMutatorStore = <Data = void, Result = unknown>({
                 }
                 if (method === "DELETE" && data && typeof data === "object" && "id" in data) {
                     const id = (data as { id: number }).id;
-                    const [updateCache, current] = getCacheUpdater<unknown[]>(
-                        store.key,
-                        true,
-                    );
+                    const [updateCache, current] = getCacheUpdater<unknown[]>(store.key, true);
                     if (Array.isArray(current)) {
                         updateCache(
                             current.filter(
@@ -188,12 +178,15 @@ export const createApiMutatorStore = <Data = void, Result = unknown>({
                         continue;
                     }
                 }
-                if (method === "PUT" && result != null && data && typeof data === "object" && "id" in data) {
+                if (
+                    method === "PUT" &&
+                    result != null &&
+                    data &&
+                    typeof data === "object" &&
+                    "id" in data
+                ) {
                     const id = (data as { id: number }).id;
-                    const [updateCache, current] = getCacheUpdater<unknown[]>(
-                        store.key,
-                        true,
-                    );
+                    const [updateCache, current] = getCacheUpdater<unknown[]>(store.key, true);
                     if (Array.isArray(current)) {
                         updateCache(
                             current.map((row) =>

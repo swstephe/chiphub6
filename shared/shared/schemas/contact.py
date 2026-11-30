@@ -4,6 +4,7 @@ from datetime import datetime
 
 from shared.schemas.base import Contract
 
+
 class ContactSchema(Contract):
     """A stored contact."""
 

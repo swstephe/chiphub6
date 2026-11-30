@@ -12,13 +12,7 @@ export interface TaskState {
     task?: string;
 }
 
-const STATUSES = new Set<TaskStatus>([
-    "queued",
-    "running",
-    "success",
-    "failure",
-    "stopped",
-]);
+const STATUSES = new Set<TaskStatus>(["queued", "running", "success", "failure", "stopped"]);
 
 export const $tasks = map<Record<string, TaskState>>({});
 
@@ -33,13 +27,9 @@ export function normalizeTaskPayload(raw: unknown): TaskState | null {
     const status = String(data.status ?? "") as TaskStatus;
     if (!taskId || !STATUSES.has(status)) return null;
 
-    const updatedAt = String(
-        data.updatedAt ?? data.updated_at ?? new Date().toISOString(),
-    );
-    const message =
-        data.message == null ? undefined : String(data.message);
-    const progress =
-        typeof data.progress === "number" ? data.progress : undefined;
+    const updatedAt = String(data.updatedAt ?? data.updated_at ?? new Date().toISOString());
+    const message = data.message == null ? undefined : String(data.message);
+    const progress = typeof data.progress === "number" ? data.progress : undefined;
     const queue = data.queue == null ? undefined : String(data.queue);
     const task = data.task == null ? undefined : String(data.task);
 
@@ -61,9 +51,7 @@ export function removeTask(taskId: string) {
     $tasks.setKey(taskId, undefined);
 }
 
-export function taskAlertSeverity(
-    status: TaskStatus,
-): "info" | "success" | "error" | "warning" {
+export function taskAlertSeverity(status: TaskStatus): "info" | "success" | "error" | "warning" {
     switch (status) {
         case "success":
             return "success";

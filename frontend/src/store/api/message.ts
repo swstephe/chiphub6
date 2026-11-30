@@ -1,24 +1,13 @@
 import { atom, computed } from "nanostores";
 
-import {
-    apiFetch,
-    createApiListStore,
-    createApiMutatorStore,
-    markdownForm,
-} from "../client";
-import type {
-    MessageCreateSchema,
-    MessageSchema,
-    MessageUpdateSchema,
-} from "../schemas";
+import { apiFetch, createApiListStore, createApiMutatorStore, markdownForm } from "../client";
+import type { MessageCreateSchema, MessageSchema, MessageUpdateSchema } from "../schemas";
 import { $tasks } from "../tasks";
 
 /** Text of the Messages search box. */
 export const $messageQuery = atom("");
 
-const $messageSearch = computed($messageQuery, (text) =>
-    text ? { title: text } : undefined,
-);
+const $messageSearch = computed($messageQuery, (text) => (text ? { title: text } : undefined));
 
 export const $messages = createApiListStore<MessageSchema>("message", $messageSearch);
 

@@ -1,9 +1,7 @@
 """Routes that belong to no service: a health check and job status."""
 
 import django_rq
-
 from ninja import Router
-
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
 

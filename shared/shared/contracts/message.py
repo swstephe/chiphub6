@@ -19,7 +19,7 @@ def message_create(body: MessageCreateSchema, path: str) -> Job:
 
 def message_delete(id: int) -> Job:
     """Delete a message without status events. Job result: the path of its file, or ``None``."""
-    return call("message_delete", id, notify=False)     # caller uses wait_for
+    return call("message_delete", id, notify=False)  # caller uses wait_for
 
 
 def message_get(id: int) -> Job:
@@ -34,7 +34,7 @@ def message_list(search: MessageSearchSchema) -> Job:
 
 def message_send(id: int) -> Job:
     """Mark a message as sent. Job result: ``MessageSchema``."""
-    return call("message_send", id)                     # reported over the websocket
+    return call("message_send", id)  # reported over the websocket
 
 
 def message_update(id: int, body: MessageUpdateSchema, path: str | None = None) -> Job:

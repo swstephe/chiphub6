@@ -13,8 +13,8 @@ def load_adapter(adapter: str) -> type:
         module_name, class_name = adapter.rsplit(".", 1)
         module = importlib.import_module(module_name)
         return getattr(module, class_name)
-    except (ImportError, ValueError):
-        raise ValueError(f"Invalid adapter: {adapter}")
+    except (ImportError, ValueError) as err:
+        raise ValueError(f"Invalid adapter: {adapter}") from err
 
 
 def get_store() -> Store:

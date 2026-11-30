@@ -1,9 +1,9 @@
 """Database models of the message service."""
 
 from django.db.models import (
+    CASCADE,
     BigAutoField,
     BooleanField,
-    CASCADE,
     CharField,
     DateTimeField,
     ForeignKey,
@@ -55,7 +55,7 @@ class MessageRecipientModel(Model):
 
     class Meta:
         db_table = "message_recipient"
-        constraints = [
+        constraints = [  # noqa: RUF012
             UniqueConstraint(fields=["message", "contact"], name="unique_message_recipient")
         ]
 

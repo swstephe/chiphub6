@@ -4,7 +4,6 @@ from pathlib import Path
 
 import environ
 
-
 THIS_DIR = Path(__file__).resolve().parent
 BASE_DIR = THIS_DIR.parent.parent
 ENV_FILE = BASE_DIR / ".env"
@@ -73,4 +72,3 @@ SEAWEED_PORT = env.int("SEAWEED_PORT", 8333)
 SEAWEED_ENDPOINT = env.str("SEAWEED_ENDPOINT", f"{SEAWEED_SCHEME}://{SEAWEED_HOST}:{SEAWEED_PORT}")
 AWS_ACCESS_KEY_ID = env.str("AWS_ACCESS_KEY_ID", "any")
 AWS_SECRET_ACCESS_KEY = env.str("AWS_SECRET_ACCESS_KEY", "any")
-

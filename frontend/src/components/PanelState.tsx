@@ -10,8 +10,7 @@ export function LoadingState() {
 }
 
 export function ErrorState({ error }: { error: unknown }) {
-    const message =
-        error instanceof Error ? error.message : "Something went wrong";
+    const message = error instanceof Error ? error.message : "Something went wrong";
     return (
         <Alert severity="error" className="m-4">
             {message}

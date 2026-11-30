@@ -92,9 +92,7 @@ def test_stopped_callback_reports_stopped(task_events):
 
 
 def test_progress_update_carries_message_and_extra_fields(task_events):
-    broadcast_task_status(
-        task_id="job-1", message="routing", progress=40.0, extra={"layer": "M3"}
-    )
+    broadcast_task_status(task_id="job-1", message="routing", progress=40.0, extra={"layer": "M3"})
 
     [event] = task_events()
     assert event["status"] == "running"

@@ -3,8 +3,8 @@
 The backend forwards the channel to browsers over a websocket (backend/api/tasks.py).
 """
 
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from functools import cache
 from typing import Any
 
@@ -19,7 +19,7 @@ from rq.queue import Queue
 TASK_STATUS_CHANNEL = "task_status_updates"
 
 
-class TaskStatus(str, Enum):
+class TaskStatus(StrEnum):
     """The states a task goes through, as reported in status events."""
 
     QUEUED = "queued"
@@ -55,12 +55,12 @@ def describe(job: Job) -> dict[str, str | None]:
 
 
 def broadcast_task_status(
-        *,
-        task_id: str | None = None,
-        status: TaskStatus = TaskStatus.RUNNING,
-        message: str | None = None,
-        progress: float | None = None,
-        extra: dict[str, Any] | None = None
+    *,
+    task_id: str | None = None,
+    status: TaskStatus = TaskStatus.RUNNING,
+    message: str | None = None,
+    progress: float | None = None,
+    extra: dict[str, Any] | None = None,
 ):
     """Publish a task status event.
 
@@ -73,7 +73,7 @@ def broadcast_task_status(
     payload = TaskStatusPayload(
         task_id=task_id or current.id,
         status=status,
-        updated_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(UTC),
         message=message,
         progress=progress,
     )
@@ -84,12 +84,11 @@ def broadcast_task_status(
     if extra:
         payload = payload.model_copy(update=extra)
 
-    redis().publish(
-        TASK_STATUS_CHANNEL,
-        payload.model_dump_json(exclude_none=True)
-    )
+    redis().publish(TASK_STATUS_CHANNEL, payload.model_dump_json(exclude_none=True))
+
 
 # callbacks
+
 
 def on_job_success(job: Job, connection: Redis, result: Any):
     """RQ callback, run by the worker: announce that ``job`` succeeded."""
@@ -103,11 +102,11 @@ def on_job_success(job: Job, connection: Redis, result: Any):
 
 
 def on_job_failure(
-        job: Job,
-        connection: Redis,
-        exc_type: type[BaseException] | None,
-        exc_value: BaseException | None,
-        traceback: Any,
+    job: Job,
+    connection: Redis,
+    exc_type: type[BaseException] | None,
+    exc_value: BaseException | None,
+    traceback: Any,
 ):
     """RQ callback, run by the worker: announce that ``job`` failed, with the exception text."""
     broadcast_task_status(
@@ -116,6 +115,7 @@ def on_job_failure(
         message=str(exc_value) if exc_value else f"{job.func_name} failed",
         extra=describe(job),
     )
+
 
 def on_job_stopped(job: Job, connection: Redis):
     """RQ callback, run by the worker: announce that ``job`` was stopped."""
@@ -136,11 +136,12 @@ def enqueue(queue: Queue, func_name: str, *args, notify: bool = True, **kwargs) 
     if not notify:
         return queue.enqueue(func_name, *args, **kwargs)
     job = queue.enqueue(
-        func_name, *args,
+        func_name,
+        *args,
         on_success=Callback(on_job_success),
         on_failure=Callback(on_job_failure),
         on_stopped=Callback(on_job_stopped),
-        **kwargs
+        **kwargs,
     )
     broadcast_task_status(
         task_id=job.id,

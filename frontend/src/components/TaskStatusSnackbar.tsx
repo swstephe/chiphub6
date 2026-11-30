@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "@nanostores/react";
 import { Alert, Snackbar } from "@mui/material";
 
-import {
-    $latestTaskUpdate,
-    taskAlertSeverity,
-    type TaskState,
-} from "../store/tasks";
+import { $latestTaskUpdate, taskAlertSeverity, type TaskState } from "../store/tasks";
 
 function toastMessage(task: TaskState): string {
     if (task.message) return task.message;

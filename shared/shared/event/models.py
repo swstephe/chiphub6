@@ -1,8 +1,8 @@
 """Database models of the event service."""
 
 from django.db.models import (
-    BigAutoField,
     CASCADE,
+    BigAutoField,
     CharField,
     DateTimeField,
     ForeignKey,
@@ -36,9 +36,7 @@ class EventAttendeeModel(Model):
 
     class Meta:
         db_table = "event_attendee"
-        constraints = [
-            UniqueConstraint(fields=["event", "contact"], name="unique_event_contact")
-        ]
+        constraints = [UniqueConstraint(fields=["event", "contact"], name="unique_event_contact")]  # noqa: RUF012
 
     class Status(TextChoices):
         """The reply codes stored in ``status``."""

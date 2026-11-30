@@ -5,8 +5,8 @@ from rq.job import Job
 from shared.contracts.base import service
 from shared.schemas.event import (
     EventCreateSchema,
-    EventSearchSchema,
     EventRespondSchema,
+    EventSearchSchema,
     EventUpdateSchema,
 )
 

@@ -1,11 +1,7 @@
 import { atom, computed } from "nanostores";
 
 import { createApiListStore, createApiMutatorStore } from "../client";
-import type {
-    EventCreateSchema,
-    EventSchema,
-    EventUpdateSchema,
-} from "../schemas";
+import type { EventCreateSchema, EventSchema, EventUpdateSchema } from "../schemas";
 
 /** Text of the Events search box. */
 export const $eventQuery = atom("");
@@ -16,10 +12,7 @@ const $eventSearch = computed($eventQuery, (text) =>
 
 export const $events = createApiListStore<EventSchema>("event", $eventSearch);
 
-export const $eventCreate = createApiMutatorStore<
-    { body: EventCreateSchema },
-    EventSchema
->({
+export const $eventCreate = createApiMutatorStore<{ body: EventCreateSchema }, EventSchema>({
     urlParts: ["event"],
     body: (data) => data.body,
     invalidate: [$events],

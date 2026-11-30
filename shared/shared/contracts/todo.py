@@ -2,11 +2,11 @@
 
 from rq.job import Job
 
+from shared.contracts.base import service
 from shared.schemas.todo import (
     TodoCreateSchema,
     TodoUpdateSchema,
 )
-from shared.contracts.base import service
 
 call = service("todo")
 

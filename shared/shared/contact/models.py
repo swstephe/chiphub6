@@ -12,7 +12,7 @@ class ContactModel(Model):
     """A person with a name and an email address."""
 
     class Meta:
-        db_table = 'contact'
+        db_table = "contact"
 
     id = BigAutoField(primary_key=True)
     name = CharField(max_length=255)

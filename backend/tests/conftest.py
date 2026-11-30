@@ -16,11 +16,13 @@ from moto import mock_aws
 # Patched at import time because the contracts create their queues on import.
 REDIS_SERVER = fakeredis.FakeServer()
 mock.patch.object(
-    redis.Redis, "from_url",
+    redis.Redis,
+    "from_url",
     lambda *args, **kwargs: fakeredis.FakeRedis(server=REDIS_SERVER),
 ).start()
 mock.patch.object(
-    redis.asyncio.Redis, "from_url",
+    redis.asyncio.Redis,
+    "from_url",
     lambda *args, **kwargs: fakeredis.FakeAsyncRedis(server=REDIS_SERVER),
 ).start()
 

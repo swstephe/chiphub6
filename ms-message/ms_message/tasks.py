@@ -6,7 +6,6 @@ Callers do not import this module: they go through ``shared.contracts.message``.
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-
 from pydantic import validate_call
 
 from shared.contact.models import ContactModel
@@ -22,15 +21,10 @@ from shared.schemas.message import (
 def add_recipient(message: MessageModel, recipient: str, kind: str):
     """Add the contact matching ``recipient`` (an email or part of a name) to ``message``."""
     recipient = ContactModel.objects.filter(
-        Q(email__iexact=recipient)
-        | Q(name__icontains=recipient)
+        Q(email__iexact=recipient) | Q(name__icontains=recipient)
     ).first()
     if recipient:
-        MessageRecipientModel.objects.create(
-            message=message,
-            contact=recipient,
-            kind=kind
-        )
+        MessageRecipientModel.objects.create(message=message, contact=recipient, kind=kind)
 
 
 @validate_call
@@ -70,17 +64,15 @@ def message_list(search: MessageSearchSchema) -> list[MessageSchema]:
         query &= Q(title__icontains=search.title)
 
     if search.sender:
-        query &= (
-            Q(sender__name__icontains=search.sender)
-            | Q(sender__email__icontains=search.sender)
+        query &= Q(sender__name__icontains=search.sender) | Q(
+            sender__email__icontains=search.sender
         )
 
     if search.recipients:
         recipient_match = Q()
         for recipient in search.recipients:
-            recipient_match |= (
-                Q(recipients__contact__name__icontains=recipient)
-                | Q(recipients__contact__email__icontains=recipient)
+            recipient_match |= Q(recipients__contact__name__icontains=recipient) | Q(
+                recipients__contact__email__icontains=recipient
             )
         visible = [MessageRecipientModel.Kind.TO, MessageRecipientModel.Kind.CC]
         query &= recipient_match & Q(recipients__kind__in=visible)

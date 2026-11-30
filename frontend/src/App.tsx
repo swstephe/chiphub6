@@ -1,13 +1,5 @@
 import { useState, type ReactNode, type SyntheticEvent } from "react";
-import {
-    AppBar,
-    Box,
-    CssBaseline,
-    Tab,
-    Tabs,
-    Toolbar,
-    Typography,
-} from "@mui/material";
+import { AppBar, Box, CssBaseline, Tab, Tabs, Toolbar, Typography } from "@mui/material";
 import ContactsOutlinedIcon from "@mui/icons-material/ContactsOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
@@ -22,7 +14,12 @@ import { MessagesTab } from "./components/tabs/MessagesTab";
 import { TodosTab } from "./components/tabs/TodosTab";
 
 const tabs = [
-    { key: "contacts", label: "Contacts", icon: <ContactsOutlinedIcon fontSize="small" />, wide: false },
+    {
+        key: "contacts",
+        label: "Contacts",
+        icon: <ContactsOutlinedIcon fontSize="small" />,
+        wide: false,
+    },
     { key: "docs", label: "Docs", icon: <DescriptionOutlinedIcon fontSize="small" />, wide: true },
     { key: "events", label: "Events", icon: <EventOutlinedIcon fontSize="small" />, wide: true },
     { key: "messages", label: "Messages", icon: <MailOutlinedIcon fontSize="small" />, wide: true },
@@ -52,7 +49,12 @@ function App() {
         <>
             <CssBaseline />
             <Box className="flex h-dvh flex-col bg-slate-50 text-slate-900">
-                <AppBar position="static" elevation={0} color="inherit" className="border-b border-slate-200">
+                <AppBar
+                    position="static"
+                    elevation={0}
+                    color="inherit"
+                    className="border-b border-slate-200"
+                >
                     <Toolbar variant="dense" className="min-h-12!">
                         <Typography variant="h6" className="font-semibold tracking-tight">
                             Office

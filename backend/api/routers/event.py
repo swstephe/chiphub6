@@ -49,4 +49,3 @@ def event_update(request, id: int, body: EventUpdateSchema):
 def event_delete(request, id: int):
     """Delete an event."""
     wait_for(event.event_delete(id))
-

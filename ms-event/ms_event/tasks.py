@@ -57,14 +57,12 @@ def event_list(search: EventSearchSchema) -> list[EventSchema]:
         query &= Q(start__gt=search.after)
 
     if search.attendee:
-        query &= (
-            Q(attendees__email__icontains=search.attendee)
-            | Q(attendees__name__icontains=search.attendee)
+        query &= Q(attendees__email__icontains=search.attendee) | Q(
+            attendees__name__icontains=search.attendee
         )
     return [
         EventSchema.model_validate(row)
-        for row in
-        EventModel.objects.filter(query)
+        for row in EventModel.objects.filter(query)
         .prefetch_related("attendees")
         .distinct()
         .order_by("start")

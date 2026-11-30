@@ -2,10 +2,10 @@
 
 import asyncio
 
-from channels.generic.websocket import AsyncWebsocketConsumer
 import redis
-
+from channels.generic.websocket import AsyncWebsocketConsumer
 from django.conf import settings
+
 from shared.task import TASK_STATUS_CHANNEL
 
 
