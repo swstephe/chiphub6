@@ -1,3 +1,5 @@
+"""Database models of the contact service."""
+
 from django.db.models import (
     BigAutoField,
     CharField,
@@ -7,6 +9,8 @@ from django.db.models import (
 
 
 class ContactModel(Model):
+    """A person with a name and an email address."""
+
     class Meta:
         db_table = 'contact'
 

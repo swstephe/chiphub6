@@ -1,3 +1,8 @@
+"""Task status events: jobs are enqueued so that their progress is published on Redis pub/sub.
+
+The backend forwards the channel to browsers over a websocket (backend/api/tasks.py).
+"""
+
 from datetime import datetime, timezone
 from enum import Enum
 from functools import cache
@@ -15,6 +20,8 @@ TASK_STATUS_CHANNEL = "task_status_updates"
 
 
 class TaskStatus(str, Enum):
+    """The states a task goes through, as reported in status events."""
+
     QUEUED = "queued"
     RUNNING = "running"
     SUCCESS = "success"
@@ -23,6 +30,8 @@ class TaskStatus(str, Enum):
 
 
 class TaskStatusPayload(BaseModel):
+    """One status event as published on ``TASK_STATUS_CHANNEL``. Extra fields are allowed."""
+
     model_config = ConfigDict(extra="allow")
 
     task_id: str
@@ -36,10 +45,12 @@ class TaskStatusPayload(BaseModel):
 
 @cache
 def redis() -> Redis:
+    """The Redis connection events are published on (one per process)."""
     return django_rq.get_connection()
 
 
 def describe(job: Job) -> dict[str, str | None]:
+    """The queue and task name of ``job``, as extra fields for an event about it."""
     return {"queue": job.origin, "task": job.func_name}
 
 
@@ -51,6 +62,11 @@ def broadcast_task_status(
         progress: float | None = None,
         extra: dict[str, Any] | None = None
 ):
+    """Publish a task status event.
+
+    Called inside a running task it reports on that task by default, so tasks use
+    it to send progress. Outside a job, ``task_id`` is required.
+    """
     current = get_current_job()
     if current is None and task_id is None:
         raise ValueError("No task_id provided and not inside a job")
@@ -76,6 +92,7 @@ def broadcast_task_status(
 # callbacks
 
 def on_job_success(job: Job, connection: Redis, result: Any):
+    """RQ callback, run by the worker: announce that ``job`` succeeded."""
     broadcast_task_status(
         task_id=job.id,
         status=TaskStatus.SUCCESS,
@@ -92,6 +109,7 @@ def on_job_failure(
         exc_value: BaseException | None,
         traceback: Any,
 ):
+    """RQ callback, run by the worker: announce that ``job`` failed, with the exception text."""
     broadcast_task_status(
         task_id=job.id,
         status=TaskStatus.FAILURE,
@@ -100,6 +118,7 @@ def on_job_failure(
     )
 
 def on_job_stopped(job: Job, connection: Redis):
+    """RQ callback, run by the worker: announce that ``job`` was stopped."""
     broadcast_task_status(
         task_id=job.id,
         status=TaskStatus.STOPPED,
@@ -109,6 +128,11 @@ def on_job_stopped(job: Job, connection: Redis):
 
 
 def enqueue(queue: Queue, func_name: str, *args, notify: bool = True, **kwargs) -> Job:
+    """Put the task named ``func_name`` on ``queue`` and return its job.
+
+    Unless ``notify`` is off, a "queued" event is published now and the worker
+    publishes the outcome when the job ends.
+    """
     if not notify:
         return queue.enqueue(func_name, *args, **kwargs)
     job = queue.enqueue(

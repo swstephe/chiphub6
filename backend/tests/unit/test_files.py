@@ -1,3 +1,5 @@
+"""``api.files.stored``: where an upload is put and when it is removed again."""
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -7,6 +9,7 @@ from shared.dependencies import get_store
 
 
 def upload():
+    """A small markdown upload."""
     return SimpleUploadedFile("notes.md", b"# Notes")
 
 

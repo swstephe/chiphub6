@@ -1,3 +1,8 @@
+"""Tasks of the message service, run by its worker from the ``message`` RQ queue.
+
+Callers do not import this module: they go through ``shared.contracts.message``.
+"""
+
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -15,6 +20,7 @@ from shared.schemas.message import (
 
 
 def add_recipient(message: MessageModel, recipient: str, kind: str):
+    """Add the contact matching ``recipient`` (an email or part of a name) to ``message``."""
     recipient = ContactModel.objects.filter(
         Q(email__iexact=recipient)
         | Q(name__icontains=recipient)
@@ -30,6 +36,7 @@ def add_recipient(message: MessageModel, recipient: str, kind: str):
 @validate_call
 @transaction.atomic
 def message_create(body: MessageCreateSchema, path: str) -> MessageSchema:
+    """Store a new draft whose body file is at ``path``."""
     sender = ContactModel.objects.get(pk=body.sender)
     message = MessageModel.objects.create(
         title=body.title,
@@ -49,12 +56,14 @@ def message_create(body: MessageCreateSchema, path: str) -> MessageSchema:
 
 @validate_call
 def message_get(id: int) -> MessageSchema:
+    """Return one message; raises if it does not exist."""
     message = MessageModel.objects.get(pk=id)
     return MessageSchema.model_validate(message)
 
 
 @validate_call
 def message_list(search: MessageSearchSchema) -> list[MessageSchema]:
+    """Return the messages passing every given filter, newest first. Bcc lines are not searched."""
     query = Q()
 
     if search.title:
@@ -84,6 +93,7 @@ def message_list(search: MessageSearchSchema) -> list[MessageSchema]:
 @validate_call
 @transaction.atomic
 def message_send(id: int) -> MessageSchema:
+    """Mark a message as sent. This example does not deliver anything."""
     message = MessageModel.objects.get(pk=id)
     message.sent = True
     message.sent_at = timezone.now()
@@ -94,6 +104,7 @@ def message_send(id: int) -> MessageSchema:
 @validate_call
 @transaction.atomic
 def message_update(id: int, body: MessageUpdateSchema, path: str | None = None) -> MessageSchema:
+    """Overwrite a message's title, sender and recipients, and its file path if given."""
     message = MessageModel.objects.get(pk=id)
     message.title = body.title
     if path:

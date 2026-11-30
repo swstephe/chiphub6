@@ -1,3 +1,5 @@
+"""Routes that belong to no service: a health check and job status."""
+
 import django_rq
 
 from ninja import Router
@@ -12,11 +14,13 @@ router = Router(tags=["api"], by_alias=True)
 
 @router.get("/hello/", response=str)
 def api_test(request):
+    """Health check."""
     return "Hello World"
 
 
 @router.get("/task/{job_id}", response=TaskStatus)
 def api_task(request, job_id: str):
+    """Report the status, result and meta of an RQ job, or ``not_found``."""
     connection = django_rq.get_connection()
 
     try:

@@ -1,3 +1,5 @@
+"""Fixtures for every test: in-memory Redis, in-memory S3 and an API client."""
+
 import json
 from unittest import mock
 
@@ -25,6 +27,7 @@ mock.patch.object(
 
 @pytest.fixture(autouse=True)
 def fake_redis():
+    """Empty the in-memory Redis before each test and return a client for it."""
     client = fakeredis.FakeRedis(server=REDIS_SERVER)
     client.flushall()
     return client
@@ -40,6 +43,7 @@ def task_events(fake_redis):
     pubsub.get_message()  # consume the subscribe confirmation
 
     def drain() -> list[dict]:
+        """Return the events published since the last call."""
         events = []
         while (message := pubsub.get_message()) is not None:
             events.append(json.loads(message["data"]))
@@ -55,6 +59,7 @@ def stored_files():
     from shared.adapters.store.seaweed import ensure_bucket, s3_client
 
     def paths() -> list[str]:
+        """Return the paths of all stored files."""
         listing = s3_client.list_objects_v2(Bucket=settings.SEAWEED_BUCKET_NAME)
         return [item["Key"] for item in listing.get("Contents", [])]
 
@@ -72,6 +77,7 @@ def api(client):
     """
 
     def send_form(method, path, body, file):
+        """Send ``body``, and ``file`` if given, as a multipart request."""
         fields = {"body": json.dumps(body)}
         if file:
             fields["file"] = SimpleUploadedFile(*file)
@@ -83,6 +89,8 @@ def api(client):
         )
 
     class Api:
+        """Requests to paths under /api."""
+
         def get(self, path, **params):
             return client.get(f"/api{path}", params)
 

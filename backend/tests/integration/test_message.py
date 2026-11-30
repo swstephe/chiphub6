@@ -1,3 +1,5 @@
+"""The message API end to end, including body files and sending in the background."""
+
 import pytest
 
 from shared.contact.models import ContactModel
@@ -10,15 +12,18 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("stored_files")]
 
 @pytest.fixture
 def ada():
+    """A stored contact."""
     return ContactModel.objects.create(name="Ada Lovelace", email="ada@example.com")
 
 
 @pytest.fixture
 def grace():
+    """Another stored contact."""
     return ContactModel.objects.create(name="Grace Hopper", email="grace@example.com")
 
 
 def create(api, sender, title="Tape-out schedule", **recipients):
+    """Create a draft from ``sender`` through the API and return its JSON."""
     response = api.post_form(
         "/message/",
         {"title": title, "sender": str(sender.id), **recipients},
@@ -29,6 +34,7 @@ def create(api, sender, title="Tape-out schedule", **recipients):
 
 
 def titles(response):
+    """The titles in a list response, in order."""
     assert response.status_code == 200, response.content
     return [message["title"] for message in response.json()]
 

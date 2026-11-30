@@ -1,3 +1,5 @@
+"""Database models of the todo service."""
+
 from django.db.models import (
     BigAutoField,
     BooleanField,
@@ -8,6 +10,8 @@ from django.db.models import (
 
 
 class ItemModel(Model):
+    """A todo item."""
+
     class Meta:
         db_table = "item"
 

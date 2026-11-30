@@ -1,3 +1,5 @@
+"""``shared.task``: what ``enqueue``, the RQ callbacks and ``broadcast_task_status`` publish."""
+
 from types import SimpleNamespace
 
 import pytest
@@ -17,6 +19,7 @@ class RecordingQueue:
     name = "contact"
 
     def enqueue(self, func_name, *args, **kwargs):
+        """Remember the arguments and return a canned job."""
         self.func_name, self.args, self.kwargs = func_name, args, kwargs
         return SimpleNamespace(id="job-1")
 

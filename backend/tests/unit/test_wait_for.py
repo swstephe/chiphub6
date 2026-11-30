@@ -1,3 +1,5 @@
+"""``wait_for``: how each job outcome is returned or raised."""
+
 from types import SimpleNamespace
 
 import pytest
@@ -17,6 +19,7 @@ def job_with(result):
 
 
 def result(type, **fields):
+    """An RQ result of the given type."""
     return Result("job-1", type, connection=None, **fields)
 
 

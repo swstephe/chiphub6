@@ -1,9 +1,12 @@
+"""The todo API end to end."""
+
 import pytest
 
 pytestmark = pytest.mark.django_db
 
 
 def create(api, item="Buy milk"):
+    """Create a todo through the API and return its JSON."""
     response = api.post("/todo/", {"item": item})
     assert response.status_code == 200, response.content
     return response.json()

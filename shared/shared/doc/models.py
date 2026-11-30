@@ -1,3 +1,5 @@
+"""Database models of the doc service."""
+
 from django.db.models import (
     BigAutoField,
     CharField,
@@ -8,6 +10,8 @@ from django.db.models import (
 
 
 class DocModel(Model):
+    """A document: a title and the object-store path of its file."""
+
     id = BigAutoField(primary_key=True)
     title = CharField(max_length=255)
     path = CharField(max_length=255)

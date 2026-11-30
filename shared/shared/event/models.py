@@ -1,3 +1,5 @@
+"""Database models of the event service."""
+
 from django.db.models import (
     BigAutoField,
     CASCADE,
@@ -14,6 +16,8 @@ from shared.contact.models import ContactModel
 
 
 class EventModel(Model):
+    """A calendar event attended by contacts."""
+
     class Meta:
         db_table = "event"
 
@@ -28,6 +32,8 @@ class EventModel(Model):
 
 
 class EventAttendeeModel(Model):
+    """One attendee of an event, with their reply."""
+
     class Meta:
         db_table = "event_attendee"
         constraints = [
@@ -35,6 +41,8 @@ class EventAttendeeModel(Model):
         ]
 
     class Status(TextChoices):
+        """The reply codes stored in ``status``."""
+
         PENDING = "P", "Pending"
         ACCEPTED = "A", "Accepted"
         DECLINED = "D", "Declined"

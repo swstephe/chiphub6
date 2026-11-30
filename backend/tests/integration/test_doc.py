@@ -1,3 +1,5 @@
+"""The doc API end to end, including the files it keeps in the object store."""
+
 import pytest
 
 from shared.dependencies import get_store
@@ -8,6 +10,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("stored_files")]
 
 
 def create(api, title="Design notes", file=("design.md", b"# Design")):
+    """Create a doc through the API and return its JSON."""
     response = api.post_form("/doc/", {"title": title}, file)
     assert response.status_code == 200, response.content
     return response.json()

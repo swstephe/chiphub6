@@ -1,9 +1,12 @@
+"""The contact API end to end: route, contract and the real task, on the in-memory database."""
+
 import pytest
 
 pytestmark = pytest.mark.django_db
 
 
 def create(api, name="Ada Lovelace", email="ada@example.com"):
+    """Create a contact through the API and return its JSON."""
     response = api.post("/contact/", {"name": name, "email": email})
     assert response.status_code == 200, response.content
     return response.json()

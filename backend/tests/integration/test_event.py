@@ -1,3 +1,5 @@
+"""The event API end to end."""
+
 from datetime import datetime, timezone
 
 import pytest
@@ -9,16 +11,19 @@ pytestmark = pytest.mark.django_db
 
 
 def at(day: int) -> datetime:
+    """5 pm UTC on the given day of December 2026."""
     return datetime(2026, 12, day, 17, 0, tzinfo=timezone.utc)
 
 
 @pytest.fixture
 def ada():
+    """A stored contact."""
     return ContactModel.objects.create(name="Ada Lovelace", email="ada@example.com")
 
 
 @pytest.fixture
 def grace():
+    """Another stored contact."""
     return ContactModel.objects.create(name="Grace Hopper", email="grace@example.com")
 
 
@@ -35,6 +40,7 @@ def events(ada, grace):
 
 
 def titles(response):
+    """The titles in a list response, in order."""
     assert response.status_code == 200, response.content
     return [event["title"] for event in response.json()]
 

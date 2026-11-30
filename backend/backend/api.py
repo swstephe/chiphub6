@@ -1,3 +1,5 @@
+"""The API object: mounts every router under ``/api/`` and turns task errors into HTTP errors."""
+
 from ninja import NinjaAPI
 
 from shared.contracts.errors import TaskError
@@ -13,6 +15,7 @@ api = NinjaAPI()
 
 @api.exception_handler(TaskError)
 def task_error(request, exc):
+    """Answer a failed or timed-out task with its status (502 or 504) and the error text."""
     return api.create_response(request, {"detail": str(exc)}, status=exc.status)
 
 

@@ -26,9 +26,11 @@ def worker(monkeypatch):
     """Replace a contract function; returns the list of calls it received."""
 
     def replace(function: str, outcome: Result | None):
+        """Swap ``contact.<function>`` for a stub whose job ends with ``outcome``."""
         calls = []
 
         def stub(*args):
+            """Record the call and return a canned job."""
             calls.append(args)
             return SimpleNamespace(
                 id="job-1", func_name=function, latest_result=lambda timeout: outcome
@@ -41,10 +43,12 @@ def worker(monkeypatch):
 
 
 def succeeded(value):
+    """The worker result of a job that returned ``value``."""
     return Result("job-1", Result.Type.SUCCESSFUL, connection=None, return_value=value)
 
 
 def failed(exc_string):
+    """The worker result of a job that raised, with its traceback text."""
     return Result("job-1", Result.Type.FAILED, connection=None, exc_string=exc_string)
 
 

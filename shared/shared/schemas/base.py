@@ -1,3 +1,5 @@
+"""Base class of every schema that crosses the API or a queue."""
+
 from django.db.models import Manager
 from pydantic import BaseModel, ConfigDict, field_validator
 from pydantic.alias_generators import to_camel
@@ -20,5 +22,6 @@ class Contract(BaseModel):
     @field_validator("*", mode="before")
     @classmethod
     def expand_related(cls, value):
+        """Turn a Django related manager (e.g. ``event.attendees``) into the list of its rows."""
         return list(value.all()) if isinstance(value, Manager) else value
 

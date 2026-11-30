@@ -1,3 +1,5 @@
+"""The Django admin lists the models of every service and requires a login."""
+
 import pytest
 from django.apps import apps
 from django.conf import settings

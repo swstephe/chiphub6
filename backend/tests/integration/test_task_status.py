@@ -1,3 +1,5 @@
+"""The routes that belong to no service: health check and job status."""
+
 import pytest
 
 from shared.contact.models import ContactModel

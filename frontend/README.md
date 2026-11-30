@@ -1,32 +1,37 @@
-# React + TypeScript + Vite
+# chiphub frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React UI of the example described in the [repository README](../README.md). It talks to the
+backend only: HTTP for data, one websocket for task status events.
 
-Currently, two official plugins are available:
+Built with React, TypeScript, Vite, MUI, Tailwind and nanostores.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+npm run dev      # http://localhost:5173, expects the backend on http://localhost:8000
+npm run lint
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Under `docker compose` the same dev server runs in the `frontend` container, and
+[`scripts/entrypoint.sh`](scripts/entrypoint.sh) reinstalls the packages when `package-lock.json`
+has changed.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| [`src/main.tsx`](src/main.tsx) | Entry point: theme, CSS layers, opens the task websocket. |
+| [`src/App.tsx`](src/App.tsx) | The tab bar and the active tab. |
+| [`src/config.ts`](src/config.ts) | Backend addresses. |
+| [`src/components/tabs/`](src/components/tabs/) | One screen per service: contacts, docs, events, messages, todos. |
+| [`src/components/`](src/components/) | Shared pieces: search box, markdown editor, contact picker, confirm dialog, list states, task snackbar. |
+| [`src/store/schemas/`](src/store/schemas/) | TypeScript types mirroring `shared/shared/schemas/` (camelCase, as the API sends them). |
+| [`src/store/api/`](src/store/api/) | Per service: the list store, its search text and the create/update/delete requests. |
+| [`src/store/client.ts`](src/store/client.ts) | `apiFetch`, the list and mutation store factories, multipart bodies for uploads. |
+| [`src/store/tasks.ts`](src/store/tasks.ts), [`src/store/taskSocket.ts`](src/store/taskSocket.ts) | Task status events received over the websocket. |
+| [`src/lib/`](src/lib/) | Hooks (list loading, file content, autosave) and date helpers. |
+
+## When the backend changes
+
+A new or changed field goes into `src/store/schemas/<service>.ts`; a new route gets a request
+in `src/store/api/<service>.ts`; the screen that uses it is in `src/components/tabs/`.

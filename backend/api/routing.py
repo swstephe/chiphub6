@@ -1,3 +1,5 @@
+"""Websocket URL routes."""
+
 from django.urls import path
 
 from api.tasks import TaskStatusConsumer

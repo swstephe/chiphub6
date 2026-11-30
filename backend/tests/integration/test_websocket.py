@@ -1,3 +1,5 @@
+"""Task status events published to Redis reach a connected websocket client."""
+
 import asyncio
 import json
 

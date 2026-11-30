@@ -1,3 +1,5 @@
+"""Storing the files uploaded to routes."""
+
 from contextlib import contextmanager
 from uuid import uuid4
 
